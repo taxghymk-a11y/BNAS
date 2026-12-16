@@ -45,6 +45,10 @@ interface AppContextValue {
   navigateTo: (section: WorkspaceSection, tabId?: string) => void;
   currentUser: UserAccount;
   setCurrentUser: (user: UserAccount) => void;
+  isAuthenticated: boolean;
+  authToken: string | null;
+  loginWithCredentials: (userId: string, password: string) => Promise<string | null>;
+  logoutSession: () => Promise<void>;
   superAdminAuth: SuperAdminAuth | null;
   setSuperAdminAuth: (auth: SuperAdminAuth | null) => void;
   requestSuperAdmin: (onSuccess: (auth: SuperAdminAuth) => void, forcePrompt?: boolean) => void;
@@ -97,6 +101,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     []
   );
   const [currentUser, setCurrentUser] = useState<UserAccount>(() => createInitialDatabase().masters.users[0]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authToken, setAuthToken] = useState<string | null>(null);
   const [superAdminAuth, setSuperAdminAuth] = useState<SuperAdminAuth | null>(null);
   const [pendingSuperAdminModal, setPendingSuperAdminModal] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -118,8 +124,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshState = useCallback(async () => {
     try {
+      const headers: Record<string, string> = {};
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
       const [stateRes, cfgRes] = await Promise.all([
-        fetch(apiUrl('/api/state')),
+        fetch(apiUrl('/api/state'), { headers }),
         fetch(apiUrl('/api/public-config')),
       ]);
       if (stateRes.ok) {
@@ -137,14 +147,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } finally {
       setLoading(false);
     }
-  }, [mapsApiKey]);
+  }, [mapsApiKey, authToken]);
 
   useEffect(() => {
-    refreshState();
-  }, [refreshState]);
+    if (isAuthenticated) {
+      setLoading(true);
+      refreshState();
+    } else {
+      setLoading(false);
+    }
+  }, [isAuthenticated, refreshState]);
 
-  // WebSocket real-time synchronization with automatic backoff reconnect
+  // WebSocket real-time synchronization with automatic backoff reconnect (only when signed in)
   useEffect(() => {
+    if (!isAuthenticated) {
+      wsRef.current?.close();
+      wsRef.current = null;
+      setWsConnected(false);
+      return;
+    }
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
     let attempt = 0;
@@ -218,7 +239,80 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [pushToast]);
+  }, [pushToast, isAuthenticated]);
+
+  const loginWithCredentials = useCallback(
+    async (userId: string, password: string): Promise<string | null> => {
+      try {
+        const res = await fetch(apiUrl('/api/auth/login'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: userId.trim(),
+            password: password.trim(),
+          }),
+        });
+        const rawText = await res.text();
+        let data: {
+          authenticated?: boolean;
+          token?: string;
+          user?: UserAccount;
+          isSuperAdmin?: boolean;
+          error?: string;
+        } = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText) as typeof data;
+          } catch {
+            data = {};
+          }
+        }
+        if (!res.ok || !data.authenticated || !data.token || !data.user) {
+          return (
+            data.error ||
+            (res.status === 404 || res.status === 405
+              ? 'Login endpoint unavailable on this server.'
+              : `Invalid User ID or Password (${res.status}).`)
+          );
+        }
+
+        setAuthToken(data.token);
+        setCurrentUser(data.user);
+        if (data.isSuperAdmin) {
+          setSuperAdminAuth({
+            userId: data.user.userId,
+            password: password.trim(),
+          });
+        } else {
+          setSuperAdminAuth(null);
+        }
+        setIsAuthenticated(true);
+        return null;
+      } catch {
+        return 'Unable to reach authentication server. Please try again.';
+      }
+    },
+    []
+  );
+
+  const logoutSession = useCallback(async () => {
+    try {
+      await fetch(apiUrl('/api/auth/logout'), {
+        method: 'POST',
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+      });
+    } catch {
+      // ignore logout network errors
+    }
+    wsRef.current?.close();
+    wsRef.current = null;
+    setWsConnected(false);
+    setAuthToken(null);
+    setSuperAdminAuth(null);
+    setPendingSuperAdminModal(false);
+    setIsAuthenticated(false);
+    setToasts([]);
+  }, [authToken]);
 
   // Announce active section / user changes over live WebSocket
   useEffect(() => {
@@ -299,6 +393,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
       if (authToUse) {
         headers['x-super-admin-id'] = authToUse.userId;
         headers['x-super-admin-password'] = authToUse.password;
@@ -326,7 +423,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return json as T;
     },
-    [superAdminAuth]
+    [superAdminAuth, authToken]
   );
 
   return (
@@ -344,6 +441,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         navigateTo,
         currentUser,
         setCurrentUser,
+        isAuthenticated,
+        authToken,
+        loginWithCredentials,
+        logoutSession,
         superAdminAuth,
         setSuperAdminAuth,
         requestSuperAdmin,

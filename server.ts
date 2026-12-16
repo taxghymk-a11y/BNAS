@@ -1,5 +1,6 @@
 import express from 'express';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -71,7 +72,11 @@ const DATA_DIR = process.env.DATA_DIR
   ? '/tmp/bnas-data'
   : path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'bnas-db.json');
+const AUTH_FILE = path.join(DATA_DIR, 'bnas-auth.json');
 const BUNDLED_SEED_DB_FILE = path.join(__dirname, 'data', 'bnas-db.json');
+
+const SESSION_SECRET =
+  process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 const SUPER_ADMIN_CREDENTIALS = {
   userId: process.env.SUPER_ADMIN_ID || 'admin@bnas.in',
@@ -604,7 +609,110 @@ function saveDatabase(state: AppDatabaseState) {
   }
 }
 
+interface AuthStore {
+  passwordHashes: Record<string, string>;
+}
+
+function loadAuthStore(): AuthStore {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (fs.existsSync(AUTH_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf-8')) as Partial<AuthStore>;
+      if (parsed && parsed.passwordHashes && typeof parsed.passwordHashes === 'object') {
+        return { passwordHashes: parsed.passwordHashes };
+      }
+    }
+  } catch (err) {
+    console.error('Failed to read auth store:', err);
+  }
+  return { passwordHashes: {} };
+}
+
+function saveAuthStore(store: AuthStore) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(AUTH_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  } catch (err) {
+    console.error('Failed to persist auth store:', err);
+  }
+}
+
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPasswordHash(password: string, stored: string): boolean {
+  const parts = String(stored || '').split(':');
+  if (parts.length !== 2) return false;
+  const [salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
+interface SessionTokenPayload {
+  id: string;
+  userId: string;
+  role: string;
+  isSuperAdmin: boolean;
+  exp: number;
+}
+
+function signSessionToken(payload: SessionTokenPayload): string {
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(body)
+    .digest('base64url');
+  return `${body}.${sig}`;
+}
+
+function verifySessionToken(authHeader?: string | string[]): SessionTokenPayload | null {
+  const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader;
+  if (!raw || !raw.startsWith('Bearer ')) return null;
+  const token = raw.slice(7).trim();
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const body = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!body || !sig) return null;
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(body)
+    .digest('base64url');
+  try {
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return null;
+    }
+    const decoded = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8')) as SessionTokenPayload;
+    if (!decoded || typeof decoded.exp !== 'number' || decoded.exp < Date.now()) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
 function verifySuperAdmin(headers: http.IncomingHttpHeaders, body?: Record<string, unknown>): boolean {
+  const session = verifySessionToken(headers.authorization);
+  if (session?.isSuperAdmin) {
+    return true;
+  }
   const headerId = String(headers['x-super-admin-id'] || (body?.superAdminId ?? '')).trim().toLowerCase();
   const headerPass = String(headers['x-super-admin-password'] || (body?.superAdminPassword ?? '')).trim();
   return (
@@ -804,6 +912,167 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
 
   app.get('/api/state', (_req, res) => {
     res.json(db);
+  });
+
+  app.post('/api/auth/login', (req, res) => {
+    const rawUserId = String(req.body?.userId || '').trim();
+    const rawPassword = String(req.body?.password || '').trim();
+    if (!rawUserId || !rawPassword) {
+      return res.status(400).json({
+        authenticated: false,
+        error: 'User ID and Password are required.',
+      });
+    }
+
+    const normalizedId = rawUserId.toLowerCase();
+    const matchedUser = (db.masters.users || []).find(
+      (u) =>
+        u.userId.trim().toLowerCase() === normalizedId ||
+        u.email.trim().toLowerCase() === normalizedId
+    );
+
+    // 1. Check Super Admin credentials (env/default)
+    if (
+      normalizedId === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
+      rawPassword === SUPER_ADMIN_CREDENTIALS.password
+    ) {
+      const adminUser = matchedUser || {
+        id: 'usr-1',
+        userId: SUPER_ADMIN_CREDENTIALS.userId,
+        name: 'Rajesh Sharma (Director)',
+        email: SUPER_ADMIN_CREDENTIALS.userId,
+        department: 'Management' as Department,
+        role: 'Super Admin' as const,
+        emailVerified: true,
+        createdAt: new Date().toISOString(),
+      };
+      const token = signSessionToken({
+        id: adminUser.id,
+        userId: adminUser.userId,
+        role: adminUser.role,
+        isSuperAdmin: true,
+        exp: Date.now() + 12 * 60 * 60 * 1000,
+      });
+      return res.json({
+        authenticated: true,
+        token,
+        user: adminUser,
+        isSuperAdmin: true,
+      });
+    }
+
+    // 2. Check per-user hashed password store
+    if (!matchedUser) {
+      return res.status(401).json({
+        authenticated: false,
+        error: 'Invalid User ID or Password.',
+      });
+    }
+
+    const authStore = loadAuthStore();
+    const storedHash =
+      authStore.passwordHashes[matchedUser.userId.trim().toLowerCase()] ||
+      authStore.passwordHashes[matchedUser.email.trim().toLowerCase()];
+
+    if (!storedHash) {
+      return res.status(401).json({
+        authenticated: false,
+        error:
+          'Password is not set for this User ID yet. Ask your Super Admin to set a password in Master Registry.',
+      });
+    }
+
+    if (!verifyPasswordHash(rawPassword, storedHash)) {
+      return res.status(401).json({
+        authenticated: false,
+        error: 'Invalid User ID or Password.',
+      });
+    }
+
+    const isSuperAdmin = matchedUser.role === 'Super Admin';
+    const token = signSessionToken({
+      id: matchedUser.id,
+      userId: matchedUser.userId,
+      role: matchedUser.role,
+      isSuperAdmin,
+      exp: Date.now() + 12 * 60 * 60 * 1000,
+    });
+    return res.json({
+      authenticated: true,
+      token,
+      user: matchedUser,
+      isSuperAdmin,
+    });
+  });
+
+  app.get('/api/auth/me', (req, res) => {
+    const session = verifySessionToken(req.headers.authorization);
+    if (!session) {
+      return res.status(401).json({ authenticated: false, error: 'Session expired or invalid.' });
+    }
+    const matchedUser = (db.masters.users || []).find(
+      (u) =>
+        u.id === session.id ||
+        u.userId.trim().toLowerCase() === session.userId.trim().toLowerCase()
+    );
+    if (!matchedUser && !session.isSuperAdmin) {
+      return res.status(401).json({ authenticated: false, error: 'Account no longer exists.' });
+    }
+    return res.json({
+      authenticated: true,
+      user: matchedUser || {
+        id: session.id,
+        userId: session.userId,
+        name: 'Rajesh Sharma (Director)',
+        email: session.userId,
+        department: 'Management',
+        role: 'Super Admin',
+        emailVerified: true,
+        createdAt: new Date().toISOString(),
+      },
+      isSuperAdmin: session.isSuperAdmin,
+    });
+  });
+
+  app.post('/api/auth/logout', (_req, res) => {
+    return res.json({ ok: true });
+  });
+
+  app.post('/api/auth/set-user-password', (req, res) => {
+    if (!verifySuperAdmin(req.headers, req.body)) {
+      return res.status(403).json({
+        error: 'Super Admin authorisation required to set or reset user passwords.',
+      });
+    }
+    const targetKey = String(req.body?.targetUserId || req.body?.userId || '').trim();
+    const newPassword = String(req.body?.newPassword || '').trim();
+    if (!targetKey) {
+      return res.status(400).json({ error: 'Target User ID is required.' });
+    }
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res
+        .status(400)
+        .json({ error: 'Password must be between 6 and 128 characters.' });
+    }
+
+    const user = (db.masters.users || []).find(
+      (u) =>
+        u.id === targetKey ||
+        u.userId.trim().toLowerCase() === targetKey.toLowerCase() ||
+        u.email.trim().toLowerCase() === targetKey.toLowerCase()
+    );
+    if (!user) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
+
+    const authStore = loadAuthStore();
+    const hashed = hashPassword(newPassword);
+    authStore.passwordHashes[user.userId.trim().toLowerCase()] = hashed;
+    if (user.email) {
+      authStore.passwordHashes[user.email.trim().toLowerCase()] = hashed;
+    }
+    saveAuthStore(authStore);
+    return res.json({ ok: true, userId: user.userId });
   });
 
   app.post('/api/auth/verify-super-admin', (req, res) => {
@@ -1251,18 +1520,48 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         break;
       }
       case 'users': {
+        if (!verifySuperAdmin(req.headers, req.body)) {
+          return res
+            .status(403)
+            .json({ error: 'Super Admin authorisation required to create user accounts.' });
+        }
+        const userEmail = String(payload.email || payload.userId || '').trim();
+        const userName = String(payload.name || '').trim();
+        if (!userEmail || !userName) {
+          return res.status(400).json({ error: 'Full Name and Work Email / User ID are required.' });
+        }
+        const initialPassword =
+          typeof payload.password === 'string' ? payload.password.trim() : '';
+        if (initialPassword && (initialPassword.length < 6 || initialPassword.length > 128)) {
+          return res
+            .status(400)
+            .json({ error: 'Initial password must be between 6 and 128 characters.' });
+        }
+        const duplicate = (db.masters.users || []).some(
+          (u) =>
+            u.userId.trim().toLowerCase() === userEmail.toLowerCase() ||
+            u.email.trim().toLowerCase() === userEmail.toLowerCase()
+        );
+        if (duplicate) {
+          return res.status(400).json({ error: 'A user with this User ID / Email already exists.' });
+        }
         const confirmationCode = String(Math.floor(100000 + Math.random() * 900000));
         db.masters.users.push({
           id,
-          userId: payload.email || payload.userId,
-          name: payload.name,
-          email: payload.email,
+          userId: userEmail,
+          name: userName,
+          email: userEmail,
           department: payload.department || 'Marketing',
           role: payload.role || 'Executive',
           emailVerified: false,
           confirmationCode,
           createdAt: new Date().toISOString(),
         });
+        if (initialPassword) {
+          const authStore = loadAuthStore();
+          authStore.passwordHashes[userEmail.toLowerCase()] = hashPassword(initialPassword);
+          saveAuthStore(authStore);
+        }
         break;
       }
       default:

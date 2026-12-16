@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+data/bnas-auth.json
+standalone-package/
+bnas-standalone-server.tar.gz

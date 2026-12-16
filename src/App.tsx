@@ -13,9 +13,10 @@ import { AllEmployeeModule } from './components/AllEmployeeModule';
 import { MastersModule } from './components/MastersModule';
 import { CollabDrawer } from './components/CollabDrawer';
 import { SuperAdminModal } from './components/SuperAdminModal';
+import { LoginPage } from './components/LoginPage';
 
 const WorkspaceShell: React.FC = () => {
-  const { activeSection, loading, toasts, dismissToast } = useApp();
+  const { activeSection, loading, toasts, dismissToast, isAuthenticated } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
@@ -44,6 +45,10 @@ const WorkspaceShell: React.FC = () => {
     window.addEventListener('gmp-quota-exceeded', handler);
     return () => window.removeEventListener('gmp-quota-exceeded', handler);
   }, []);
+
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
 
   return (
     <div className="min-h-screen bg-[#F4F6FA] text-slate-900">

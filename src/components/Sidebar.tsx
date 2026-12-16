@@ -9,6 +9,7 @@ import {
   IndianRupee,
   LayoutGrid,
   Lock,
+  LogOut,
   Megaphone,
   ShieldCheck,
   Users,
@@ -182,6 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     db,
     currentUser,
     setCurrentUser,
+    logoutSession,
     wsConnected,
     onlineMembers,
     superAdminAuth,
@@ -525,6 +527,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <Lock className="h-4 w-4" />
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => logoutSession()}
+                title="Sign Out"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-400 transition-colors hover:border-slate-700 hover:text-white"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
           )}
 
@@ -540,7 +550,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     htmlFor="active-user-select"
                     className="text-[11px] font-medium text-slate-400"
                   >
-                    Staff Session
+                    Signed In
                   </label>
                   <span className="font-mono text-[10px] text-slate-500 tabular-nums">
                     {wsConnected
@@ -548,27 +558,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       : 'Syncing'}
                   </span>
                 </div>
-                <select
-                  id="active-user-select"
-                  value={currentUser.id}
-                  onChange={(e) => {
-                    const found = db.masters.users.find(
-                      (u) => u.id === e.target.value
-                    );
-                    if (found) setCurrentUser(found);
-                  }}
-                  className="mt-0.5 w-full rounded-md border border-slate-800 bg-slate-900/90 px-2 py-1 text-xs font-medium text-slate-100 focus:border-blue-500 focus:outline-none"
-                >
-                  {db.masters.users.map((u) => (
-                    <option
-                      key={u.id}
-                      value={u.id}
-                      className="bg-slate-900 text-slate-100"
-                    >
-                      {u.name} · {u.department}
-                    </option>
-                  ))}
-                </select>
+                {currentUser.role === 'Super Admin' || superAdminAuth ? (
+                  <select
+                    id="active-user-select"
+                    value={currentUser.id}
+                    onChange={(e) => {
+                      const found = db.masters.users.find(
+                        (u) => u.id === e.target.value
+                      );
+                      if (found) setCurrentUser(found);
+                    }}
+                    className="mt-0.5 w-full rounded-md border border-slate-800 bg-slate-900/90 px-2 py-1 text-xs font-medium text-slate-100 focus:border-blue-500 focus:outline-none"
+                  >
+                    {db.masters.users.map((u) => (
+                      <option
+                        key={u.id}
+                        value={u.id}
+                        className="bg-slate-900 text-slate-100"
+                      >
+                        {u.name} · {u.department}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="mt-0.5 truncate text-xs font-medium text-slate-100">
+                    {currentUser.name} · {currentUser.department}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -608,9 +624,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </div>
 
-            <div className="border-t border-slate-800/70 pt-2 text-[10px] leading-relaxed text-slate-500">
-              <p className="truncate font-mono">GSTIN {FIRM_INFO.gstin}</p>
-              <p className="truncate">Guwahati · Sales {FIRM_INFO.salesPhone}</p>
+            <div className="flex items-center justify-between gap-2 border-t border-slate-800/70 pt-2 text-[10px] leading-relaxed text-slate-500">
+              <div className="min-w-0">
+                <p className="truncate font-mono">GSTIN {FIRM_INFO.gstin}</p>
+                <p className="truncate">Guwahati · Sales {FIRM_INFO.salesPhone}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => logoutSession()}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-800 bg-slate-900 px-2 py-1 text-[11px] font-semibold text-slate-300 transition-colors hover:bg-slate-800 hover:text-white whitespace-nowrap shrink-0"
+              >
+                <LogOut className="h-3 w-3" />
+                Sign Out
+              </button>
             </div>
           </div>
         </div>

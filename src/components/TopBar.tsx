@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ChevronRight,
+  LogOut,
   Menu,
   MessageSquare,
   PanelLeftClose,
@@ -22,7 +23,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   sidebarCollapsed,
   onToggleSidebar,
 }) => {
-  const { activeSection, sectionTabs, db, currentUser } = useApp();
+  const { activeSection, sectionTabs, db, currentUser, logoutSession } = useApp();
 
   let groupLabel = 'Workspace';
   let sectionLabel: string = activeSection;
@@ -117,6 +118,16 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span className="font-mono text-[11px] text-slate-300 tabular-nums">
             {db.comments.length}
           </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => logoutSession()}
+          title="Sign out of workspace"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
+        >
+          <LogOut className="h-3.5 w-3.5 text-slate-500" />
+          <span className="hidden sm:inline">Sign Out</span>
         </button>
       </div>
     </header>

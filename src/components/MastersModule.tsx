@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Mail, Plus, Trash2, UserCheck } from 'lucide-react';
+import { CheckCircle2, KeyRound, Mail, Plus, Trash2, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ClientCategory, Department } from '../types';
 import { DashboardHeader } from './DashboardHeader';
 
 export const MastersModule: React.FC = () => {
-  const { db, apiRequest } = useApp();
+  const { db, apiRequest, requestSuperAdmin } = useApp();
   const [notice, setNotice] = useState<string | null>(null);
 
   // 1. Client Master
@@ -56,12 +56,14 @@ export const MastersModule: React.FC = () => {
   const [wrkPan, setWrkPan] = useState('');
   const [wrkGst, setWrkGst] = useState('');
 
-  // 11. User Creation with Email Confirmation
+  // 11. User Creation with Email Confirmation & Login Password
   const [usrName, setUsrName] = useState('');
   const [usrEmail, setUsrEmail] = useState('');
+  const [usrPassword, setUsrPassword] = useState('');
   const [usrDept, setUsrDept] = useState<Department>('Marketing');
   const [usrRole, setUsrRole] = useState<'Super Admin' | 'Department Lead' | 'Executive'>('Executive');
   const [verifyCodes, setVerifyCodes] = useState<Record<string, string>>({});
+  const [passwordDrafts, setPasswordDrafts] = useState<Record<string, string>>({});
 
   return (
     <div className="space-y-6">
@@ -1011,20 +1013,38 @@ export const MastersModule: React.FC = () => {
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <h2 className="font-display text-sm font-bold text-slate-900">
-            11. User Creation with Email Confirmation
+            11. User Creation, Email Confirmation &amp; Login Passwords
           </h2>
           <form
-            onSubmit={async (e) => {
+            onSubmit={(e) => {
               e.preventDefault();
-              await apiRequest('/api/masters/users', 'POST', {
-                name: usrName,
-                email: usrEmail,
-                department: usrDept,
-                role: usrRole,
+              requestSuperAdmin(async (auth) => {
+                try {
+                  await apiRequest(
+                    '/api/masters/users',
+                    'POST',
+                    {
+                      name: usrName,
+                      email: usrEmail,
+                      password: usrPassword || undefined,
+                      department: usrDept,
+                      role: usrRole,
+                    },
+                    auth
+                  );
+                  const hasPwd = Boolean(usrPassword.trim());
+                  setUsrName('');
+                  setUsrEmail('');
+                  setUsrPassword('');
+                  setNotice(
+                    hasPwd
+                      ? 'User account & login password created. Enter confirmation code below to verify email.'
+                      : 'User account created. Set a login password below and verify email.'
+                  );
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'Failed to create user.');
+                }
               });
-              setUsrName('');
-              setUsrEmail('');
-              setNotice('User account created. Enter confirmation code below to verify email.');
             }}
             className="grid grid-cols-2 gap-2.5"
           >
@@ -1038,10 +1058,18 @@ export const MastersModule: React.FC = () => {
             <input
               type="email"
               required
-              placeholder="Work Email *"
+              placeholder="User ID / Work Email *"
               value={usrEmail}
               onChange={(e) => setUsrEmail(e.target.value)}
               className="rounded-lg border border-slate-200 px-2.5 py-2 text-xs"
+            />
+            <input
+              type="password"
+              minLength={6}
+              placeholder="Login Password (min 6 chars)"
+              value={usrPassword}
+              onChange={(e) => setUsrPassword(e.target.value)}
+              className="col-span-2 rounded-lg border border-slate-200 px-2.5 py-2 text-xs"
             />
             <select
               value={usrDept}
@@ -1070,7 +1098,7 @@ export const MastersModule: React.FC = () => {
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white"
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white whitespace-nowrap shrink-0"
               >
                 <Mail className="h-3.5 w-3.5" />
                 Create
@@ -1082,53 +1110,100 @@ export const MastersModule: React.FC = () => {
             {db.masters.users.map((u) => (
               <div
                 key={u.id}
-                className="py-2.5 flex flex-wrap items-center justify-between gap-2"
+                className="py-2.5 space-y-2"
               >
-                <div>
-                  <span className="font-semibold text-slate-900">{u.name}</span>
-                  <span className="text-slate-500">
-                    {' '}
-                    · {u.department} · {u.role}
-                  </span>
-                  <div className="font-mono text-[11px] text-slate-500">{u.email}</div>
-                </div>
-                {u.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                    <UserCheck className="h-3.5 w-3.5" />
-                    Email Verified
-                  </span>
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-[10px] text-amber-700">
-                      Code: {u.confirmationCode}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-slate-900">{u.name}</span>
+                    <span className="text-slate-500">
+                      {' '}
+                      · {u.department} · {u.role}
                     </span>
-                    <input
-                      placeholder="Enter code"
-                      value={verifyCodes[u.id] || ''}
-                      onChange={(e) =>
-                        setVerifyCodes((prev) => ({
-                          ...prev,
-                          [u.id]: e.target.value,
-                        }))
-                      }
-                      className="w-20 rounded border border-slate-200 px-2 py-1 font-mono text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await apiRequest('/api/auth/verify-user-email', 'POST', {
-                          userId: u.id,
-                          code: verifyCodes[u.id] || u.confirmationCode,
-                        });
-                        setNotice(`Email verified for ${u.name}.`);
-                      }}
-                      className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
-                    >
-                      <CheckCircle2 className="h-3 w-3" />
-                      Confirm
-                    </button>
+                    <div className="font-mono text-[11px] text-slate-500">{u.userId || u.email}</div>
                   </div>
-                )}
+                  {u.emailVerified ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                      <UserCheck className="h-3.5 w-3.5" />
+                      Email Verified
+                    </span>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono text-[10px] text-amber-700">
+                        Code: {u.confirmationCode}
+                      </span>
+                      <input
+                        placeholder="Enter code"
+                        value={verifyCodes[u.id] || ''}
+                        onChange={(e) =>
+                          setVerifyCodes((prev) => ({
+                            ...prev,
+                            [u.id]: e.target.value,
+                          }))
+                        }
+                        className="w-20 rounded border border-slate-200 px-2 py-1 font-mono text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiRequest('/api/auth/verify-user-email', 'POST', {
+                            userId: u.id,
+                            code: verifyCodes[u.id] || u.confirmationCode,
+                          });
+                          setNotice(`Email verified for ${u.name}.`);
+                        }}
+                        className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        Confirm
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="password"
+                    minLength={6}
+                    placeholder="Set / reset login password (min 6 chars)"
+                    value={passwordDrafts[u.id] || ''}
+                    onChange={(e) =>
+                      setPasswordDrafts((prev) => ({
+                        ...prev,
+                        [u.id]: e.target.value,
+                      }))
+                    }
+                    className="flex-1 rounded border border-slate-200 px-2.5 py-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextPass = (passwordDrafts[u.id] || '').trim();
+                      if (nextPass.length < 6) {
+                        setNotice('Password must be at least 6 characters.');
+                        return;
+                      }
+                      requestSuperAdmin(async (auth) => {
+                        try {
+                          await apiRequest(
+                            '/api/auth/set-user-password',
+                            'POST',
+                            { targetUserId: u.id, newPassword: nextPass },
+                            auth
+                          );
+                          setPasswordDrafts((prev) => ({ ...prev, [u.id]: '' }));
+                          setNotice(`Login password updated for ${u.userId || u.email}.`);
+                        } catch (err) {
+                          setNotice(
+                            err instanceof Error ? err.message : 'Failed to update password.'
+                          );
+                        }
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0"
+                  >
+                    <KeyRound className="h-3 w-3" />
+                    Set Password
+                  </button>
+                </div>
               </div>
             ))}
           </div>
