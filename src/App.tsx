@@ -14,11 +14,13 @@ import { MastersModule } from './components/MastersModule';
 import { CollabDrawer } from './components/CollabDrawer';
 import { SuperAdminModal } from './components/SuperAdminModal';
 import { LoginPage } from './components/LoginPage';
+import { TwoFactorModal } from './components/TwoFactorModal';
 
 const WorkspaceShell: React.FC = () => {
   const { activeSection, loading, toasts, dismissToast, isAuthenticated } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [collabOpen, setCollabOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -81,6 +83,7 @@ const WorkspaceShell: React.FC = () => {
           <TopBar
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
             onToggleCollab={() => setCollabOpen(true)}
+            onOpenTwoFactor={() => setTwoFactorOpen(true)}
             sidebarCollapsed={sidebarCollapsed}
             onToggleSidebar={handleToggleSidebar}
           />
@@ -142,6 +145,7 @@ const WorkspaceShell: React.FC = () => {
       )}
 
       <CollabDrawer open={collabOpen} onClose={() => setCollabOpen(false)} />
+      <TwoFactorModal open={twoFactorOpen} onClose={() => setTwoFactorOpen(false)} />
       <SuperAdminModal />
     </div>
   );

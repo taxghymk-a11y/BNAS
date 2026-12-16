@@ -32,6 +32,18 @@ interface ToastMessage {
   actor?: string;
 }
 
+export interface LoginStepResult {
+  error?: string;
+  requires2FA?: boolean;
+  challengeToken?: string;
+  userPreview?: {
+    name: string;
+    userId: string;
+    department: string;
+    role: string;
+  };
+}
+
 interface AppContextValue {
   db: AppDatabaseState;
   loading: boolean;
@@ -45,9 +57,15 @@ interface AppContextValue {
   navigateTo: (section: WorkspaceSection, tabId?: string) => void;
   currentUser: UserAccount;
   setCurrentUser: (user: UserAccount) => void;
+  setCurrentUserTwoFactor: (enabled: boolean) => void;
   isAuthenticated: boolean;
   authToken: string | null;
-  loginWithCredentials: (userId: string, password: string) => Promise<string | null>;
+  loginWithCredentials: (userId: string, password: string) => Promise<LoginStepResult>;
+  verifyTwoFactorLogin: (
+    challengeToken: string,
+    code: string,
+    originalPassword?: string
+  ) => Promise<string | null>;
   logoutSession: () => Promise<void>;
   superAdminAuth: SuperAdminAuth | null;
   setSuperAdminAuth: (auth: SuperAdminAuth | null) => void;
@@ -241,8 +259,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [pushToast, isAuthenticated]);
 
+  const setCurrentUserTwoFactor = useCallback((enabled: boolean) => {
+    setCurrentUser((prev) => ({ ...prev, twoFactorEnabled: enabled }));
+  }, []);
+
   const loginWithCredentials = useCallback(
-    async (userId: string, password: string): Promise<string | null> => {
+    async (userId: string, password: string): Promise<LoginStepResult> => {
       try {
         const res = await fetch(apiUrl('/api/auth/login'), {
           method: 'POST',
@@ -255,6 +277,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const rawText = await res.text();
         let data: {
           authenticated?: boolean;
+          requires2FA?: boolean;
+          challengeToken?: string;
+          userPreview?: LoginStepResult['userPreview'];
           token?: string;
           user?: UserAccount;
           isSuperAdmin?: boolean;
@@ -267,13 +292,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             data = {};
           }
         }
+
+        if (res.ok && data.requires2FA && data.challengeToken) {
+          return {
+            requires2FA: true,
+            challengeToken: data.challengeToken,
+            userPreview: data.userPreview,
+          };
+        }
+
         if (!res.ok || !data.authenticated || !data.token || !data.user) {
-          return (
-            data.error ||
-            (res.status === 404 || res.status === 405
-              ? 'Login endpoint unavailable on this server.'
-              : `Invalid User ID or Password (${res.status}).`)
-          );
+          return {
+            error:
+              data.error ||
+              (res.status === 404 || res.status === 405
+                ? 'Login endpoint unavailable on this server.'
+                : `Invalid User ID or Password (${res.status}).`),
+          };
         }
 
         setAuthToken(data.token);
@@ -287,12 +322,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setSuperAdminAuth(null);
         }
         setIsAuthenticated(true);
-        return null;
+        return {};
       } catch {
-        return 'Unable to reach authentication server. Please try again.';
+        return { error: 'Unable to reach authentication server. Please try again.' };
       }
     },
     []
+  );
+
+  const verifyTwoFactorLogin = useCallback(
+    async (
+      challengeToken: string,
+      code: string,
+      originalPassword?: string
+    ): Promise<string | null> => {
+      try {
+        const res = await fetch(apiUrl('/api/auth/verify-2fa'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            challengeToken,
+            code: code.trim(),
+          }),
+        });
+        const rawText = await res.text();
+        let data: {
+          authenticated?: boolean;
+          token?: string;
+          user?: UserAccount;
+          isSuperAdmin?: boolean;
+          usedRecoveryCode?: boolean;
+          error?: string;
+        } = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText) as typeof data;
+          } catch {
+            data = {};
+          }
+        }
+        if (!res.ok || !data.authenticated || !data.token || !data.user) {
+          return data.error || `2FA verification failed (${res.status}).`;
+        }
+
+        setAuthToken(data.token);
+        setCurrentUser(data.user);
+        if (data.isSuperAdmin && originalPassword) {
+          setSuperAdminAuth({
+            userId: data.user.userId,
+            password: originalPassword.trim(),
+          });
+        } else {
+          setSuperAdminAuth(null);
+        }
+        setIsAuthenticated(true);
+        if (data.usedRecoveryCode) {
+          pushToast('Signed in with a one-time recovery code.');
+        }
+        return null;
+      } catch {
+        return 'Unable to verify 2FA code right now. Please try again.';
+      }
+    },
+    [pushToast]
   );
 
   const logoutSession = useCallback(async () => {
@@ -441,9 +533,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         navigateTo,
         currentUser,
         setCurrentUser,
+        setCurrentUserTwoFactor,
         isAuthenticated,
         authToken,
         loginWithCredentials,
+        verifyTwoFactorLogin,
         logoutSession,
         superAdminAuth,
         setSuperAdminAuth,

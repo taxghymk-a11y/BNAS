@@ -6,6 +6,7 @@ import {
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
+  ShieldCheck,
 } from 'lucide-react';
 import { DEFAULT_SECTION_TABS, useApp } from '../context/AppContext';
 import { SIDEBAR_NAV_GROUPS } from './Sidebar';
@@ -13,6 +14,7 @@ import { SIDEBAR_NAV_GROUPS } from './Sidebar';
 interface TopBarProps {
   onOpenMobileMenu: () => void;
   onToggleCollab: () => void;
+  onOpenTwoFactor: () => void;
   sidebarCollapsed: boolean;
   onToggleSidebar: () => void;
 }
@@ -20,6 +22,7 @@ interface TopBarProps {
 export const TopBar: React.FC<TopBarProps> = ({
   onOpenMobileMenu,
   onToggleCollab,
+  onOpenTwoFactor,
   sidebarCollapsed,
   onToggleSidebar,
 }) => {
@@ -117,6 +120,26 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span>Team Feed</span>
           <span className="font-mono text-[11px] text-slate-300 tabular-nums">
             {db.comments.length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenTwoFactor}
+          title="Configure Two-Factor Authentication for your account"
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            currentUser.twoFactorEnabled
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+          }`}
+        >
+          <ShieldCheck
+            className={`h-3.5 w-3.5 ${
+              currentUser.twoFactorEnabled ? 'text-emerald-600' : 'text-slate-500'
+            }`}
+          />
+          <span className="hidden sm:inline">
+            {currentUser.twoFactorEnabled ? '2FA Active' : '2FA Setup'}
           </span>
         </button>
 

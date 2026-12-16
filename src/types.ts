@@ -134,6 +134,7 @@ export interface UserAccount {
   department: Department;
   role: 'Super Admin' | 'Department Lead' | 'Executive';
   emailVerified: boolean;
+  twoFactorEnabled?: boolean;
   confirmationCode?: string;
   createdAt: string;
 }

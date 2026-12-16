@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, KeyRound, Mail, Plus, Trash2, UserCheck } from 'lucide-react';
+import { CheckCircle2, KeyRound, Mail, Plus, ShieldOff, Trash2, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ClientCategory, Department } from '../types';
 import { DashboardHeader } from './DashboardHeader';
@@ -1117,47 +1117,84 @@ export const MastersModule: React.FC = () => {
                     <span className="font-semibold text-slate-900">{u.name}</span>
                     <span className="text-slate-500">
                       {' '}
-                      · {u.department} · {u.role}
+                      · {u.department} · {u.role} ·{' '}
+                      <span
+                        className={
+                          u.twoFactorEnabled
+                            ? 'font-semibold text-emerald-700'
+                            : 'text-slate-500'
+                        }
+                      >
+                        {u.twoFactorEnabled ? '2FA Active' : '2FA Off'}
+                      </span>
                     </span>
                     <div className="font-mono text-[11px] text-slate-500">{u.userId || u.email}</div>
                   </div>
-                  {u.emailVerified ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                      <UserCheck className="h-3.5 w-3.5" />
-                      Email Verified
-                    </span>
-                  ) : (
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono text-[10px] text-amber-700">
-                        Code: {u.confirmationCode}
-                      </span>
-                      <input
-                        placeholder="Enter code"
-                        value={verifyCodes[u.id] || ''}
-                        onChange={(e) =>
-                          setVerifyCodes((prev) => ({
-                            ...prev,
-                            [u.id]: e.target.value,
-                          }))
-                        }
-                        className="w-20 rounded border border-slate-200 px-2 py-1 font-mono text-xs"
-                      />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {u.twoFactorEnabled && (
                       <button
                         type="button"
-                        onClick={async () => {
-                          await apiRequest('/api/auth/verify-user-email', 'POST', {
-                            userId: u.id,
-                            code: verifyCodes[u.id] || u.confirmationCode,
-                          });
-                          setNotice(`Email verified for ${u.name}.`);
-                        }}
-                        className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                        onClick={() =>
+                          requestSuperAdmin(async (auth) => {
+                            try {
+                              await apiRequest(
+                                '/api/auth/2fa/admin-reset',
+                                'POST',
+                                { targetUserId: u.id },
+                                auth
+                              );
+                              setNotice(`2FA reset for ${u.userId || u.email}.`);
+                            } catch (err) {
+                              setNotice(
+                                err instanceof Error ? err.message : 'Failed to reset 2FA.'
+                              );
+                            }
+                          })
+                        }
+                        className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap"
                       >
-                        <CheckCircle2 className="h-3 w-3" />
-                        Confirm
+                        <ShieldOff className="h-3 w-3" />
+                        Reset 2FA
                       </button>
-                    </div>
-                  )}
+                    )}
+                    {u.emailVerified ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                        <UserCheck className="h-3.5 w-3.5" />
+                        Email Verified
+                      </span>
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono text-[10px] text-amber-700">
+                          Code: {u.confirmationCode}
+                        </span>
+                        <input
+                          placeholder="Enter code"
+                          value={verifyCodes[u.id] || ''}
+                          onChange={(e) =>
+                            setVerifyCodes((prev) => ({
+                              ...prev,
+                              [u.id]: e.target.value,
+                            }))
+                          }
+                          className="w-20 rounded border border-slate-200 px-2 py-1 font-mono text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await apiRequest('/api/auth/verify-user-email', 'POST', {
+                              userId: u.id,
+                              code: verifyCodes[u.id] || u.confirmationCode,
+                            });
+                            setNotice(`Email verified for ${u.name}.`);
+                          }}
+                          className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                        >
+                          <CheckCircle2 className="h-3 w-3" />
+                          Confirm
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <input

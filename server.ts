@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { WebSocketServer, WebSocket } from 'ws';
+import QRCode from 'qrcode';
 import { createInitialDatabase } from './src/utils/seedData.ts';
 import type {
   AppDatabaseState,
@@ -609,8 +610,16 @@ function saveDatabase(state: AppDatabaseState) {
   }
 }
 
+interface UserTwoFactorConfig {
+  enabled: boolean;
+  secretBase32: string;
+  recoveryCodeHashes: string[];
+  enabledAt: string;
+}
+
 interface AuthStore {
   passwordHashes: Record<string, string>;
+  twoFactorByUser: Record<string, UserTwoFactorConfig>;
 }
 
 function loadAuthStore(): AuthStore {
@@ -620,14 +629,21 @@ function loadAuthStore(): AuthStore {
     }
     if (fs.existsSync(AUTH_FILE)) {
       const parsed = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf-8')) as Partial<AuthStore>;
-      if (parsed && parsed.passwordHashes && typeof parsed.passwordHashes === 'object') {
-        return { passwordHashes: parsed.passwordHashes };
-      }
+      return {
+        passwordHashes:
+          parsed && parsed.passwordHashes && typeof parsed.passwordHashes === 'object'
+            ? parsed.passwordHashes
+            : {},
+        twoFactorByUser:
+          parsed && parsed.twoFactorByUser && typeof parsed.twoFactorByUser === 'object'
+            ? parsed.twoFactorByUser
+            : {},
+      };
     }
   } catch (err) {
     console.error('Failed to read auth store:', err);
   }
-  return { passwordHashes: {} };
+  return { passwordHashes: {}, twoFactorByUser: {} };
 }
 
 function saveAuthStore(store: AuthStore) {
@@ -639,6 +655,100 @@ function saveAuthStore(store: AuthStore) {
   } catch (err) {
     console.error('Failed to persist auth store:', err);
   }
+}
+
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function generateBase32Secret(byteLength = 20): string {
+  const bytes = crypto.randomBytes(byteLength);
+  let bits = 0;
+  let value = 0;
+  let output = '';
+  for (const b of bytes) {
+    value = (value << 8) | b;
+    bits += 8;
+    while (bits >= 5) {
+      output += BASE32_ALPHABET[(value >>> (bits - 5)) & 31];
+      bits -= 5;
+    }
+  }
+  if (bits > 0) {
+    output += BASE32_ALPHABET[(value << (5 - bits)) & 31];
+  }
+  return output;
+}
+
+function decodeBase32(input: string): Buffer {
+  const cleaned = String(input || '')
+    .toUpperCase()
+    .replace(/[^A-Z2-7]/g, '');
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (const ch of cleaned) {
+    const idx = BASE32_ALPHABET.indexOf(ch);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      out.push((value >>> (bits - 8)) & 255);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(out);
+}
+
+function computeTotpAtCounter(secretBase32: string, counter: number): string {
+  const key = decodeBase32(secretBase32);
+  const counterBuf = Buffer.alloc(8);
+  counterBuf.writeBigUInt64BE(BigInt(counter));
+  const hmac = crypto.createHmac('sha1', key).update(counterBuf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const binary =
+    ((hmac[offset] & 0x7f) << 24) |
+    ((hmac[offset + 1] & 0xff) << 16) |
+    ((hmac[offset + 2] & 0xff) << 8) |
+    (hmac[offset + 3] & 0xff);
+  return String(binary % 1_000_000).padStart(6, '0');
+}
+
+const usedTotpSteps = new Map<string, number>();
+
+function verifyTotpCode(
+  secretBase32: string,
+  rawCode: string,
+  replayKey?: string
+): boolean {
+  const cleaned = String(rawCode || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(cleaned)) return false;
+  const currentStep = Math.floor(Date.now() / 1000 / 30);
+  for (const offset of [-1, 0, 1]) {
+    const step = currentStep + offset;
+    if (step < 0) continue;
+    const expected = computeTotpAtCounter(secretBase32, step);
+    const a = Buffer.from(cleaned);
+    const b = Buffer.from(expected);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      if (replayKey) {
+        const lastUsed = usedTotpSteps.get(replayKey);
+        if (lastUsed !== undefined && step <= lastUsed) {
+          return false;
+        }
+        usedTotpSteps.set(replayKey, step);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function generateRecoveryCodes(count = 8): string[] {
+  const codes: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const raw = crypto.randomBytes(4).toString('hex').toUpperCase();
+    codes.push(`BNAS-${raw.slice(0, 4)}-${raw.slice(4, 8)}`);
+  }
+  return codes;
 }
 
 function hashPassword(password: string): string {
@@ -667,6 +777,8 @@ interface SessionTokenPayload {
   userId: string;
   role: string;
   isSuperAdmin: boolean;
+  purpose?: 'session' | '2fa-pending' | '2fa-setup';
+  pendingSecret?: string;
   exp: number;
 }
 
@@ -679,10 +791,7 @@ function signSessionToken(payload: SessionTokenPayload): string {
   return `${body}.${sig}`;
 }
 
-function verifySessionToken(authHeader?: string | string[]): SessionTokenPayload | null {
-  const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader;
-  if (!raw || !raw.startsWith('Bearer ')) return null;
-  const token = raw.slice(7).trim();
+function verifyTokenRaw(token: string): SessionTokenPayload | null {
   const dotIdx = token.indexOf('.');
   if (dotIdx <= 0) return null;
   const body = token.slice(0, dotIdx);
@@ -708,6 +817,23 @@ function verifySessionToken(authHeader?: string | string[]): SessionTokenPayload
   }
 }
 
+function verifySessionToken(authHeader?: string | string[]): SessionTokenPayload | null {
+  const raw = Array.isArray(authHeader) ? authHeader[0] : authHeader;
+  if (!raw || !raw.startsWith('Bearer ')) return null;
+  const decoded = verifyTokenRaw(raw.slice(7).trim());
+  if (!decoded) return null;
+  if (decoded.purpose && decoded.purpose !== 'session') return null;
+  return decoded;
+}
+
+function getTwoFactorEntry(authStore: AuthStore, userIdOrEmail: string): {
+  key: string;
+  config?: UserTwoFactorConfig;
+} {
+  const key = String(userIdOrEmail || '').trim().toLowerCase();
+  return { key, config: authStore.twoFactorByUser[key] };
+}
+
 function verifySuperAdmin(headers: http.IncomingHttpHeaders, body?: Record<string, unknown>): boolean {
   const session = verifySessionToken(headers.authorization);
   if (session?.isSuperAdmin) {
@@ -724,6 +850,15 @@ function verifySuperAdmin(headers: http.IncomingHttpHeaders, body?: Record<strin
 export async function createServerApp(options?: { enableSockets?: boolean }) {
   const enableSockets = options?.enableSockets ?? !IS_VERCEL;
   let db: AppDatabaseState = loadDatabase();
+  const initialAuthStore = loadAuthStore();
+  for (const u of db.masters.users || []) {
+    const k1 = u.userId.trim().toLowerCase();
+    const k2 = u.email.trim().toLowerCase();
+    u.twoFactorEnabled = Boolean(
+      initialAuthStore.twoFactorByUser[k1]?.enabled ||
+        initialAuthStore.twoFactorByUser[k2]?.enabled
+    );
+  }
 
   const app = express();
   app.use(express.json({ limit: '25mb' }));
@@ -930,13 +1065,18 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         u.userId.trim().toLowerCase() === normalizedId ||
         u.email.trim().toLowerCase() === normalizedId
     );
+    const authStore = loadAuthStore();
+
+    let resolvedUser = matchedUser;
+    let isSuperAdmin = false;
 
     // 1. Check Super Admin credentials (env/default)
     if (
       normalizedId === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
       rawPassword === SUPER_ADMIN_CREDENTIALS.password
     ) {
-      const adminUser = matchedUser || {
+      isSuperAdmin = true;
+      resolvedUser = matchedUser || {
         id: 'usr-1',
         userId: SUPER_ADMIN_CREDENTIALS.userId,
         name: 'Rajesh Sharma (Director)',
@@ -944,65 +1084,362 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         department: 'Management' as Department,
         role: 'Super Admin' as const,
         emailVerified: true,
+        twoFactorEnabled: false,
         createdAt: new Date().toISOString(),
       };
-      const token = signSessionToken({
-        id: adminUser.id,
-        userId: adminUser.userId,
-        role: adminUser.role,
-        isSuperAdmin: true,
-        exp: Date.now() + 12 * 60 * 60 * 1000,
+    } else {
+      // 2. Check per-user hashed password store
+      if (!matchedUser) {
+        return res.status(401).json({
+          authenticated: false,
+          error: 'Invalid User ID or Password.',
+        });
+      }
+
+      const storedHash =
+        authStore.passwordHashes[matchedUser.userId.trim().toLowerCase()] ||
+        authStore.passwordHashes[matchedUser.email.trim().toLowerCase()];
+
+      if (!storedHash) {
+        return res.status(401).json({
+          authenticated: false,
+          error:
+            'Password is not set for this User ID yet. Ask your Super Admin to set a password in Master Registry.',
+        });
+      }
+
+      if (!verifyPasswordHash(rawPassword, storedHash)) {
+        return res.status(401).json({
+          authenticated: false,
+          error: 'Invalid User ID or Password.',
+        });
+      }
+
+      isSuperAdmin = matchedUser.role === 'Super Admin';
+      resolvedUser = matchedUser;
+    }
+
+    const twoFactorKey = resolvedUser.userId.trim().toLowerCase();
+    const twoFactorEmailKey = resolvedUser.email.trim().toLowerCase();
+    const twoFactorCfg =
+      authStore.twoFactorByUser[twoFactorKey] || authStore.twoFactorByUser[twoFactorEmailKey];
+
+    if (twoFactorCfg?.enabled && twoFactorCfg.secretBase32) {
+      const challengeToken = signSessionToken({
+        id: resolvedUser.id,
+        userId: resolvedUser.userId,
+        role: resolvedUser.role,
+        isSuperAdmin,
+        purpose: '2fa-pending',
+        exp: Date.now() + 5 * 60 * 1000,
       });
       return res.json({
-        authenticated: true,
-        token,
-        user: adminUser,
-        isSuperAdmin: true,
-      });
-    }
-
-    // 2. Check per-user hashed password store
-    if (!matchedUser) {
-      return res.status(401).json({
         authenticated: false,
-        error: 'Invalid User ID or Password.',
+        requires2FA: true,
+        challengeToken,
+        userPreview: {
+          name: resolvedUser.name,
+          userId: resolvedUser.userId,
+          department: resolvedUser.department,
+          role: resolvedUser.role,
+        },
       });
     }
 
-    const authStore = loadAuthStore();
-    const storedHash =
-      authStore.passwordHashes[matchedUser.userId.trim().toLowerCase()] ||
-      authStore.passwordHashes[matchedUser.email.trim().toLowerCase()];
-
-    if (!storedHash) {
-      return res.status(401).json({
-        authenticated: false,
-        error:
-          'Password is not set for this User ID yet. Ask your Super Admin to set a password in Master Registry.',
-      });
-    }
-
-    if (!verifyPasswordHash(rawPassword, storedHash)) {
-      return res.status(401).json({
-        authenticated: false,
-        error: 'Invalid User ID or Password.',
-      });
-    }
-
-    const isSuperAdmin = matchedUser.role === 'Super Admin';
+    resolvedUser.twoFactorEnabled = false;
     const token = signSessionToken({
-      id: matchedUser.id,
-      userId: matchedUser.userId,
-      role: matchedUser.role,
+      id: resolvedUser.id,
+      userId: resolvedUser.userId,
+      role: resolvedUser.role,
       isSuperAdmin,
+      purpose: 'session',
       exp: Date.now() + 12 * 60 * 60 * 1000,
     });
     return res.json({
       authenticated: true,
+      requires2FA: false,
       token,
-      user: matchedUser,
+      user: resolvedUser,
       isSuperAdmin,
     });
+  });
+
+  app.post('/api/auth/verify-2fa', (req, res) => {
+    const challengeToken = String(req.body?.challengeToken || '').trim();
+    const rawCode = String(req.body?.code || '').trim();
+    if (!challengeToken || !rawCode) {
+      return res.status(400).json({
+        authenticated: false,
+        error: 'Verification code is required.',
+      });
+    }
+    const payload = verifyTokenRaw(challengeToken);
+    if (!payload || payload.purpose !== '2fa-pending') {
+      return res.status(401).json({
+        authenticated: false,
+        error: '2FA challenge expired. Please sign in again with your User ID and Password.',
+      });
+    }
+
+    const authStore = loadAuthStore();
+    const key = payload.userId.trim().toLowerCase();
+    const cfg = authStore.twoFactorByUser[key];
+    if (!cfg || !cfg.enabled || !cfg.secretBase32) {
+      return res.status(400).json({
+        authenticated: false,
+        error: 'Two-factor authentication is not enabled for this account.',
+      });
+    }
+
+    let verified = verifyTotpCode(cfg.secretBase32, rawCode, `login:${key}`);
+    let usedRecoveryCode = false;
+
+    if (!verified) {
+      const normalizedRecovery = rawCode.toUpperCase().replace(/\s+/g, '');
+      const hashes = Array.isArray(cfg.recoveryCodeHashes) ? cfg.recoveryCodeHashes : [];
+      const matchIdx = hashes.findIndex((h) => verifyPasswordHash(normalizedRecovery, h));
+      if (matchIdx !== -1) {
+        verified = true;
+        usedRecoveryCode = true;
+        hashes.splice(matchIdx, 1);
+        cfg.recoveryCodeHashes = hashes;
+        saveAuthStore(authStore);
+      }
+    }
+
+    if (!verified) {
+      return res.status(401).json({
+        authenticated: false,
+        error: 'Invalid 6-digit Authenticator code or recovery code.',
+      });
+    }
+
+    const matchedUser = (db.masters.users || []).find(
+      (u) =>
+        u.id === payload.id ||
+        u.userId.trim().toLowerCase() === key ||
+        u.email.trim().toLowerCase() === key
+    );
+    const resolvedUser = matchedUser || {
+      id: payload.id,
+      userId: payload.userId,
+      name: 'Rajesh Sharma (Director)',
+      email: payload.userId,
+      department: 'Management' as Department,
+      role: 'Super Admin' as const,
+      emailVerified: true,
+      twoFactorEnabled: true,
+      createdAt: new Date().toISOString(),
+    };
+    resolvedUser.twoFactorEnabled = true;
+
+    const token = signSessionToken({
+      id: resolvedUser.id,
+      userId: resolvedUser.userId,
+      role: resolvedUser.role,
+      isSuperAdmin: payload.isSuperAdmin,
+      purpose: 'session',
+      exp: Date.now() + 12 * 60 * 60 * 1000,
+    });
+
+    return res.json({
+      authenticated: true,
+      token,
+      user: resolvedUser,
+      isSuperAdmin: payload.isSuperAdmin,
+      usedRecoveryCode,
+    });
+  });
+
+  app.post('/api/auth/2fa/setup', async (req, res) => {
+    const session = verifySessionToken(req.headers.authorization);
+    if (!session) {
+      return res.status(401).json({ error: 'Please sign in first to configure 2FA.' });
+    }
+    const secretBase32 = generateBase32Secret(20);
+    const issuer = 'BNAS Private Limited';
+    const label = encodeURIComponent(`${issuer}:${session.userId}`);
+    const otpauthUri = `otpauth://totp/${label}?secret=${secretBase32}&issuer=${encodeURIComponent(
+      issuer
+    )}&algorithm=SHA1&digits=6&period=30`;
+
+    let qrDataUrl = '';
+    try {
+      qrDataUrl = await QRCode.toDataURL(otpauthUri, {
+        width: 220,
+        margin: 1,
+        color: { dark: '#0F172A', light: '#FFFFFF' },
+      });
+    } catch {
+      qrDataUrl = '';
+    }
+
+    const setupToken = signSessionToken({
+      id: session.id,
+      userId: session.userId,
+      role: session.role,
+      isSuperAdmin: session.isSuperAdmin,
+      purpose: '2fa-setup',
+      pendingSecret: secretBase32,
+      exp: Date.now() + 10 * 60 * 1000,
+    });
+
+    return res.json({
+      setupToken,
+      secretBase32,
+      otpauthUri,
+      qrDataUrl,
+    });
+  });
+
+  app.post('/api/auth/2fa/enable', (req, res) => {
+    const session = verifySessionToken(req.headers.authorization);
+    if (!session) {
+      return res.status(401).json({ error: 'Please sign in first.' });
+    }
+    const setupToken = String(req.body?.setupToken || '').trim();
+    const code = String(req.body?.code || '').trim();
+    const setupPayload = verifyTokenRaw(setupToken);
+    if (
+      !setupPayload ||
+      setupPayload.purpose !== '2fa-setup' ||
+      !setupPayload.pendingSecret ||
+      setupPayload.userId.trim().toLowerCase() !== session.userId.trim().toLowerCase()
+    ) {
+      return res
+        .status(400)
+        .json({ error: '2FA setup session expired. Click Generate QR Code again.' });
+    }
+
+    const key = session.userId.trim().toLowerCase();
+    if (!verifyTotpCode(setupPayload.pendingSecret, code, `setup:${key}`)) {
+      return res
+        .status(400)
+        .json({ error: 'Invalid 6-digit verification code. Check your phone clock and try again.' });
+    }
+
+    const recoveryCodes = generateRecoveryCodes(8);
+    const recoveryCodeHashes = recoveryCodes.map((c) => hashPassword(c));
+    const authStore = loadAuthStore();
+    authStore.twoFactorByUser[key] = {
+      enabled: true,
+      secretBase32: setupPayload.pendingSecret,
+      recoveryCodeHashes,
+      enabledAt: new Date().toISOString(),
+    };
+    saveAuthStore(authStore);
+
+    const matchedUser = (db.masters.users || []).find(
+      (u) =>
+        u.id === session.id ||
+        u.userId.trim().toLowerCase() === key ||
+        u.email.trim().toLowerCase() === key
+    );
+    if (matchedUser) {
+      matchedUser.twoFactorEnabled = true;
+      broadcastState(`2FA enabled for ${matchedUser.name}`, matchedUser.name);
+    }
+
+    return res.json({
+      enabled: true,
+      recoveryCodes,
+    });
+  });
+
+  app.post('/api/auth/2fa/disable', (req, res) => {
+    const session = verifySessionToken(req.headers.authorization);
+    if (!session) {
+      return res.status(401).json({ error: 'Please sign in first.' });
+    }
+    const rawPassword = String(req.body?.password || '').trim();
+    const rawCode = String(req.body?.code || '').trim();
+    if (!rawPassword || !rawCode) {
+      return res.status(400).json({
+        error: 'Current password and 6-digit Authenticator code are required to disable 2FA.',
+      });
+    }
+
+    const key = session.userId.trim().toLowerCase();
+    const authStore = loadAuthStore();
+    const matchedUser = (db.masters.users || []).find(
+      (u) =>
+        u.id === session.id ||
+        u.userId.trim().toLowerCase() === key ||
+        u.email.trim().toLowerCase() === key
+    );
+
+    let passwordValid = false;
+    if (
+      key === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
+      rawPassword === SUPER_ADMIN_CREDENTIALS.password
+    ) {
+      passwordValid = true;
+    } else if (matchedUser) {
+      const storedHash =
+        authStore.passwordHashes[matchedUser.userId.trim().toLowerCase()] ||
+        authStore.passwordHashes[matchedUser.email.trim().toLowerCase()];
+      if (storedHash && verifyPasswordHash(rawPassword, storedHash)) {
+        passwordValid = true;
+      }
+    }
+
+    if (!passwordValid) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const cfg = authStore.twoFactorByUser[key];
+    if (!cfg?.enabled) {
+      return res.status(400).json({ error: '2FA is already disabled for your account.' });
+    }
+
+    const normalizedRecovery = rawCode.toUpperCase().replace(/\s+/g, '');
+    const codeValid =
+      verifyTotpCode(cfg.secretBase32, rawCode, `disable:${key}`) ||
+      (cfg.recoveryCodeHashes || []).some((h) => verifyPasswordHash(normalizedRecovery, h));
+
+    if (!codeValid) {
+      return res.status(401).json({ error: 'Invalid Authenticator or recovery code.' });
+    }
+
+    delete authStore.twoFactorByUser[key];
+    saveAuthStore(authStore);
+    if (matchedUser) {
+      matchedUser.twoFactorEnabled = false;
+      broadcastState(`2FA disabled for ${matchedUser.name}`, matchedUser.name);
+    }
+
+    return res.json({ enabled: false });
+  });
+
+  app.post('/api/auth/2fa/admin-reset', (req, res) => {
+    if (!verifySuperAdmin(req.headers, req.body)) {
+      return res.status(403).json({
+        error: 'Super Admin authorisation required to reset user 2FA.',
+      });
+    }
+    const targetKey = String(req.body?.targetUserId || req.body?.userId || '').trim();
+    if (!targetKey) {
+      return res.status(400).json({ error: 'Target User ID is required.' });
+    }
+    const user = (db.masters.users || []).find(
+      (u) =>
+        u.id === targetKey ||
+        u.userId.trim().toLowerCase() === targetKey.toLowerCase() ||
+        u.email.trim().toLowerCase() === targetKey.toLowerCase()
+    );
+    if (!user) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
+
+    const authStore = loadAuthStore();
+    delete authStore.twoFactorByUser[user.userId.trim().toLowerCase()];
+    if (user.email) {
+      delete authStore.twoFactorByUser[user.email.trim().toLowerCase()];
+    }
+    saveAuthStore(authStore);
+    user.twoFactorEnabled = false;
+    broadcastState(`Super Admin reset 2FA for ${user.name}`, 'Super Admin');
+    return res.json({ ok: true, userId: user.userId });
   });
 
   app.get('/api/auth/me', (req, res) => {
@@ -1018,6 +1455,12 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     if (!matchedUser && !session.isSuperAdmin) {
       return res.status(401).json({ authenticated: false, error: 'Account no longer exists.' });
     }
+    const authStore = loadAuthStore();
+    const { config } = getTwoFactorEntry(authStore, session.userId);
+    const twoFactorEnabled = Boolean(config?.enabled);
+    if (matchedUser) {
+      matchedUser.twoFactorEnabled = twoFactorEnabled;
+    }
     return res.json({
       authenticated: true,
       user: matchedUser || {
@@ -1028,6 +1471,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         department: 'Management',
         role: 'Super Admin',
         emailVerified: true,
+        twoFactorEnabled,
         createdAt: new Date().toISOString(),
       },
       isSuperAdmin: session.isSuperAdmin,

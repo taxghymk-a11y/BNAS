@@ -77,6 +77,7 @@ const standalonePkg = {
   dependencies: {
     dotenv: rootPkg.dependencies?.dotenv || '^17.2.3',
     express: rootPkg.dependencies?.express || '^4.21.2',
+    qrcode: rootPkg.dependencies?.qrcode || '^1.5.4',
     ws: rootPkg.dependencies?.ws || '^8.23.0',
   },
 };
