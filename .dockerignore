@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-server
+standalone-package
+*.tar.gz
+*.zip
+.git
+.env
+.env.*
+!.env.example
+data/*.json
+coverage
+*.log
+.DS_Store

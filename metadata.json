@@ -1,0 +1,6 @@
+{
+  "name": "BNAS Private Limited — OOH Inventory & Operations SaaS",
+  "description": "Outdoor advertisement hoarding site inventory, multi-department workflows (Marketing, Operations, Finance, Management), real-time collaboration, and automated reporting for BNAS Private Limited.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

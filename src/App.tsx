@@ -1,0 +1,151 @@
+import React, { useEffect, useState } from 'react';
+import { X } from 'lucide-react';
+import { AppProvider, useApp } from './context/AppContext';
+import { Sidebar } from './components/Sidebar';
+import { TopBar } from './components/TopBar';
+import { InventoryModule } from './components/InventoryModule';
+import { MarketingModule } from './components/MarketingModule';
+import { OperationsModule } from './components/OperationsModule';
+import { FinanceModule } from './components/FinanceModule';
+import { ManagementModule } from './components/ManagementModule';
+import { HRModule } from './components/HRModule';
+import { AllEmployeeModule } from './components/AllEmployeeModule';
+import { MastersModule } from './components/MastersModule';
+import { CollabDrawer } from './components/CollabDrawer';
+import { SuperAdminModal } from './components/SuperAdminModal';
+
+const WorkspaceShell: React.FC = () => {
+  const { activeSection, loading, toasts, dismissToast } = useApp();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collabOpen, setCollabOpen] = useState(false);
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('bnas_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('bnas_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // ignore storage restrictions
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const handler = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handler);
+    return () => window.removeEventListener('gmp-quota-exceeded', handler);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#F4F6FA] text-slate-900">
+      {mapsQuotaExceeded && (
+        <div className="sticky top-0 z-50 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs text-amber-900 shadow-sm md:text-sm">
+          <span>
+            Google Maps Platform quota reached. If you are the app owner, visit{' '}
+            <a
+              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-amber-950 underline hover:text-amber-800"
+            >
+              maps developer site
+            </a>{' '}
+            for instructions to update your account.
+          </span>
+        </div>
+      )}
+
+      <div className="flex min-h-screen">
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={handleToggleSidebar}
+        />
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onToggleCollab={() => setCollabOpen(true)}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={handleToggleSidebar}
+          />
+
+          <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 sm:py-6">
+            {loading ? (
+              <div className="space-y-5">
+                <div className="h-24 animate-pulse rounded-xl border border-slate-200/80 bg-white" />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div
+                      key={i}
+                      className="h-28 animate-pulse rounded-xl border border-slate-200/80 bg-white"
+                    />
+                  ))}
+                </div>
+                <div className="h-96 animate-pulse rounded-xl border border-slate-200/80 bg-white" />
+              </div>
+            ) : (
+              <>
+                {activeSection === 'inventory' && <InventoryModule />}
+                {activeSection === 'marketing' && <MarketingModule />}
+                {activeSection === 'operations' && <OperationsModule />}
+                {activeSection === 'finance' && <FinanceModule />}
+                {activeSection === 'management' && <ManagementModule />}
+                {activeSection === 'hr' && <HRModule />}
+                {activeSection === 'all-employees' && <AllEmployeeModule />}
+                {activeSection === 'masters' && <MastersModule />}
+              </>
+            )}
+          </main>
+        </div>
+      </div>
+
+      {/* Real-time WebSocket Activity Toasts */}
+      {toasts.length > 0 && (
+        <div className="fixed bottom-4 right-4 z-40 flex w-80 flex-col gap-2 print:hidden">
+          {toasts.map((t) => (
+            <div
+              key={t.id}
+              className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-lg"
+            >
+              <div>
+                <p className="font-semibold text-slate-900">{t.text}</p>
+                {t.actor && (
+                  <p className="mt-0.5 text-[11px] text-slate-500">By {t.actor}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissToast(t.id)}
+                className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <CollabDrawer open={collabOpen} onClose={() => setCollabOpen(false)} />
+      <SuperAdminModal />
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <AppProvider>
+      <WorkspaceShell />
+    </AppProvider>
+  );
+}

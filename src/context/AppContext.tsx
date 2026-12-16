@@ -1,0 +1,335 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { AppDatabaseState, OnlineMember, UserAccount } from '../types';
+import { createInitialDatabase } from '../utils/seedData';
+
+export type WorkspaceSection =
+  | 'inventory'
+  | 'marketing'
+  | 'operations'
+  | 'finance'
+  | 'management'
+  | 'hr'
+  | 'all-employees'
+  | 'masters';
+
+export const DEFAULT_SECTION_TABS: Partial<Record<WorkspaceSection, string>> = {
+  marketing: 'booking',
+  operations: 'booking-confirmation',
+  finance: 'po-billing',
+  management: 'overview',
+  hr: 'directory',
+  'all-employees': 'voucher-printing',
+};
+
+interface SuperAdminAuth {
+  userId: string;
+  password: string;
+}
+
+interface ToastMessage {
+  id: string;
+  text: string;
+  actor?: string;
+}
+
+interface AppContextValue {
+  db: AppDatabaseState;
+  loading: boolean;
+  mapsApiKey: string;
+  wsConnected: boolean;
+  onlineMembers: OnlineMember[];
+  activeSection: WorkspaceSection;
+  setActiveSection: (section: WorkspaceSection) => void;
+  sectionTabs: Partial<Record<WorkspaceSection, string>>;
+  setSectionTab: (section: WorkspaceSection, tabId: string) => void;
+  navigateTo: (section: WorkspaceSection, tabId?: string) => void;
+  currentUser: UserAccount;
+  setCurrentUser: (user: UserAccount) => void;
+  superAdminAuth: SuperAdminAuth | null;
+  setSuperAdminAuth: (auth: SuperAdminAuth | null) => void;
+  requestSuperAdmin: (onSuccess: (auth: SuperAdminAuth) => void, forcePrompt?: boolean) => void;
+  pendingSuperAdminModal: boolean;
+  closeSuperAdminModal: () => void;
+  submitSuperAdminCredentials: (userId: string, password: string) => Promise<string | null>;
+  toasts: ToastMessage[];
+  dismissToast: (id: string) => void;
+  refreshState: () => Promise<void>;
+  apiRequest: <T = unknown>(
+    url: string,
+    method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    body?: unknown,
+    authOverride?: SuperAdminAuth
+  ) => Promise<T>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [db, setDb] = useState<AppDatabaseState>(() => createInitialDatabase());
+  const [loading, setLoading] = useState(true);
+  const [mapsApiKey, setMapsApiKey] = useState<string>(
+    (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string) || ''
+  );
+  const [wsConnected, setWsConnected] = useState(false);
+  const [onlineMembers, setOnlineMembers] = useState<OnlineMember[]>([]);
+  const [activeSection, setActiveSection] = useState<WorkspaceSection>('inventory');
+  const [sectionTabs, setSectionTabs] = useState<
+    Partial<Record<WorkspaceSection, string>>
+  >(DEFAULT_SECTION_TABS);
+
+  const setSectionTab = useCallback(
+    (section: WorkspaceSection, tabId: string) => {
+      setSectionTabs((prev) => ({ ...prev, [section]: tabId }));
+    },
+    []
+  );
+
+  const navigateTo = useCallback(
+    (section: WorkspaceSection, tabId?: string) => {
+      setActiveSection(section);
+      if (tabId) {
+        setSectionTabs((prev) => ({ ...prev, [section]: tabId }));
+      }
+    },
+    []
+  );
+  const [currentUser, setCurrentUser] = useState<UserAccount>(() => createInitialDatabase().masters.users[0]);
+  const [superAdminAuth, setSuperAdminAuth] = useState<SuperAdminAuth | null>(null);
+  const [pendingSuperAdminModal, setPendingSuperAdminModal] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const pendingCallbackRef = useRef<((auth: SuperAdminAuth) => void) | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+
+  const pushToast = useCallback((text: string, actor?: string) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ id, text, actor }, ...prev].slice(0, 4));
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const refreshState = useCallback(async () => {
+    try {
+      const [stateRes, cfgRes] = await Promise.all([
+        fetch('/api/state'),
+        fetch('/api/public-config'),
+      ]);
+      if (stateRes.ok) {
+        const data = (await stateRes.json()) as AppDatabaseState;
+        setDb(data);
+      }
+      if (cfgRes.ok) {
+        const cfg = (await cfgRes.json()) as { mapsApiKey?: string };
+        if (cfg.mapsApiKey && !mapsApiKey) {
+          setMapsApiKey(cfg.mapsApiKey);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to fetch initial state:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [mapsApiKey]);
+
+  useEffect(() => {
+    refreshState();
+  }, [refreshState]);
+
+  // WebSocket real-time synchronization with automatic reconnect
+  useEffect(() => {
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let disposed = false;
+
+    const connect = () => {
+      if (disposed) return;
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setWsConnected(true);
+        ws.send(
+          JSON.stringify({
+            type: 'presence:announce',
+            name: currentUser.name,
+            department: currentUser.department,
+            role: currentUser.role,
+            activeModule: activeSection,
+          })
+        );
+      };
+
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'state:init' && msg.state) {
+            setDb(msg.state);
+            setLoading(false);
+          } else if (msg.type === 'state:updated' && msg.state) {
+            setDb(msg.state);
+            if (msg.eventLabel) {
+              pushToast(msg.eventLabel, msg.actor);
+            }
+          } else if (msg.type === 'presence:update' && Array.isArray(msg.members)) {
+            setOnlineMembers(msg.members);
+          }
+        } catch {
+          // ignore malformed messages
+        }
+      };
+
+      ws.onclose = () => {
+        setWsConnected(false);
+        if (!disposed) {
+          reconnectTimer = setTimeout(connect, 2500);
+        }
+      };
+
+      ws.onerror = () => {
+        ws.close();
+      };
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      wsRef.current?.close();
+    };
+  }, [pushToast]);
+
+  // Announce active section / user changes over live WebSocket
+  useEffect(() => {
+    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: 'presence:announce',
+          name: currentUser.name,
+          department: currentUser.department,
+          role: currentUser.role,
+          activeModule: activeSection,
+        })
+      );
+    }
+  }, [currentUser, activeSection]);
+
+  const requestSuperAdmin = useCallback(
+    (onSuccess: (auth: SuperAdminAuth) => void, forcePrompt = false) => {
+      if (superAdminAuth && !forcePrompt) {
+        onSuccess(superAdminAuth);
+        return;
+      }
+      pendingCallbackRef.current = onSuccess;
+      setPendingSuperAdminModal(true);
+    },
+    [superAdminAuth]
+  );
+
+  const closeSuperAdminModal = useCallback(() => {
+    pendingCallbackRef.current = null;
+    setPendingSuperAdminModal(false);
+  }, []);
+
+  const submitSuperAdminCredentials = useCallback(async (userId: string, password: string) => {
+    const res = await fetch('/api/auth/verify-super-admin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, password }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.authorized) {
+      return data.error || 'Invalid Super Admin credentials.';
+    }
+    const auth = { userId, password };
+    setSuperAdminAuth(auth);
+    setPendingSuperAdminModal(false);
+    const cb = pendingCallbackRef.current;
+    pendingCallbackRef.current = null;
+    if (cb) cb(auth);
+    return null;
+  }, []);
+
+  const apiRequest = useCallback(
+    async <T = unknown>(
+      url: string,
+      method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+      body?: unknown,
+      authOverride?: SuperAdminAuth
+    ): Promise<T> => {
+      const authToUse = authOverride || superAdminAuth;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (authToUse) {
+        headers['x-super-admin-id'] = authToUse.userId;
+        headers['x-super-admin-password'] = authToUse.password;
+      }
+      const res = await fetch(url, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+      const rawText = await res.text();
+      let json: Record<string, unknown> = {};
+      if (rawText) {
+        try {
+          json = JSON.parse(rawText) as Record<string, unknown>;
+        } catch {
+          json = {};
+        }
+      }
+      if (!res.ok) {
+        const errMsg =
+          typeof json.error === 'string' && json.error
+            ? json.error
+            : `Request failed (${res.status})`;
+        throw new Error(errMsg);
+      }
+      return json as T;
+    },
+    [superAdminAuth]
+  );
+
+  return (
+    <AppContext.Provider
+      value={{
+        db,
+        loading,
+        mapsApiKey,
+        wsConnected,
+        onlineMembers,
+        activeSection,
+        setActiveSection,
+        sectionTabs,
+        setSectionTab,
+        navigateTo,
+        currentUser,
+        setCurrentUser,
+        superAdminAuth,
+        setSuperAdminAuth,
+        requestSuperAdmin,
+        pendingSuperAdminModal,
+        closeSuperAdminModal,
+        submitSuperAdminCredentials,
+        toasts,
+        dismissToast,
+        refreshState,
+        apiRequest,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
