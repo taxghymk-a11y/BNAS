@@ -27,6 +27,8 @@ export const SuperAdminModal: React.FC = () => {
       } else {
         setPassword('');
       }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Verification failed.');
     } finally {
       setSubmitting(false);
     }
@@ -88,8 +90,7 @@ export const SuperAdminModal: React.FC = () => {
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            Default Super Admin credentials: <span className="font-mono font-semibold">admin@bnas.in</span> /{' '}
-            <span className="font-mono font-semibold">BNAS@2026</span>
+            Super Admin User ID: <span className="font-mono font-semibold">admin@bnas.in</span> — enter your Super Admin password to authorize this action.
           </div>
 
           {error && (

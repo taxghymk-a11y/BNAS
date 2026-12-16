@@ -64,14 +64,18 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
+  : IS_VERCEL
+  ? '/tmp/bnas-data'
   : path.join(__dirname, 'data');
 const DB_FILE = path.join(DATA_DIR, 'bnas-db.json');
+const BUNDLED_SEED_DB_FILE = path.join(__dirname, 'data', 'bnas-db.json');
 
 const SUPER_ADMIN_CREDENTIALS = {
   userId: process.env.SUPER_ADMIN_ID || 'admin@bnas.in',
-  password: process.env.SUPER_ADMIN_PASSWORD || 'BNAS@2026',
+  password: process.env.SUPER_ADMIN_PASSWORD || 'Bnas147258*',
 };
 
 const MOUNTING_BRANCH_PARTS: MountingBranchPart[] = [
@@ -142,6 +146,13 @@ function loadDatabase(): AppDatabaseState {
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (
+      !fs.existsSync(DB_FILE) &&
+      BUNDLED_SEED_DB_FILE !== DB_FILE &&
+      fs.existsSync(BUNDLED_SEED_DB_FILE)
+    ) {
+      fs.copyFileSync(BUNDLED_SEED_DB_FILE, DB_FILE);
     }
     if (fs.existsSync(DB_FILE)) {
       const raw = fs.readFileSync(DB_FILE, 'utf-8');
@@ -594,26 +605,28 @@ function saveDatabase(state: AppDatabaseState) {
 }
 
 function verifySuperAdmin(headers: http.IncomingHttpHeaders, body?: Record<string, unknown>): boolean {
-  const headerId = String(headers['x-super-admin-id'] || (body?.superAdminId ?? '')).trim();
+  const headerId = String(headers['x-super-admin-id'] || (body?.superAdminId ?? '')).trim().toLowerCase();
   const headerPass = String(headers['x-super-admin-password'] || (body?.superAdminPassword ?? '')).trim();
   return (
-    headerId === SUPER_ADMIN_CREDENTIALS.userId &&
+    headerId === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
     headerPass === SUPER_ADMIN_CREDENTIALS.password
   );
 }
 
-async function startServer() {
+export async function createServerApp(options?: { enableSockets?: boolean }) {
+  const enableSockets = options?.enableSockets ?? !IS_VERCEL;
   let db: AppDatabaseState = loadDatabase();
 
   const app = express();
   app.use(express.json({ limit: '25mb' }));
 
-  const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const server = enableSockets ? http.createServer(app) : null;
+  const wss = server ? new WebSocketServer({ server, path: '/ws' }) : null;
 
   const onlineClients = new Map<WebSocket, OnlineMember>();
 
   function broadcastPresence() {
+    if (!wss) return;
     const members = Array.from(onlineClients.values());
     const payload = JSON.stringify({ type: 'presence:update', members });
     for (const client of wss.clients) {
@@ -625,6 +638,7 @@ async function startServer() {
 
   function broadcastState(eventLabel?: string, actor?: string) {
     saveDatabase(db);
+    if (!wss) return;
     const payload = JSON.stringify({
       type: 'state:updated',
       state: db,
@@ -639,47 +653,49 @@ async function startServer() {
     }
   }
 
-  wss.on('connection', (ws) => {
-    const clientId = `ws-${Math.random().toString(36).slice(2, 9)}`;
-    onlineClients.set(ws, {
-      clientId,
-      name: 'Team Member',
-      department: 'Management',
-      role: 'Executive',
-      activeModule: 'inventory',
-      lastSeen: new Date().toISOString(),
-    });
+  if (wss) {
+    wss.on('connection', (ws) => {
+      const clientId = `ws-${Math.random().toString(36).slice(2, 9)}`;
+      onlineClients.set(ws, {
+        clientId,
+        name: 'Team Member',
+        department: 'Management',
+        role: 'Executive',
+        activeModule: 'inventory',
+        lastSeen: new Date().toISOString(),
+      });
 
-    ws.send(JSON.stringify({ type: 'state:init', state: db, clientId }));
-    broadcastPresence();
-
-    ws.on('message', (raw) => {
-      try {
-        const msg = JSON.parse(raw.toString());
-        if (msg.type === 'presence:announce') {
-          const existing = onlineClients.get(ws);
-          if (existing) {
-            onlineClients.set(ws, {
-              ...existing,
-              name: String(msg.name || existing.name),
-              department: (msg.department as Department) || existing.department,
-              role: String(msg.role || existing.role),
-              activeModule: String(msg.activeModule || existing.activeModule),
-              lastSeen: new Date().toISOString(),
-            });
-            broadcastPresence();
-          }
-        }
-      } catch {
-        // Ignore malformed socket frames
-      }
-    });
-
-    ws.on('close', () => {
-      onlineClients.delete(ws);
+      ws.send(JSON.stringify({ type: 'state:init', state: db, clientId }));
       broadcastPresence();
+
+      ws.on('message', (raw) => {
+        try {
+          const msg = JSON.parse(raw.toString());
+          if (msg.type === 'presence:announce') {
+            const existing = onlineClients.get(ws);
+            if (existing) {
+              onlineClients.set(ws, {
+                ...existing,
+                name: String(msg.name || existing.name),
+                department: (msg.department as Department) || existing.department,
+                role: String(msg.role || existing.role),
+                activeModule: String(msg.activeModule || existing.activeModule),
+                lastSeen: new Date().toISOString(),
+              });
+              broadcastPresence();
+            }
+          }
+        } catch {
+          // Ignore malformed socket frames
+        }
+      });
+
+      ws.on('close', () => {
+        onlineClients.delete(ws);
+        broadcastPresence();
+      });
     });
-  });
+  }
 
   // Health check for Cloud Run, Docker, and standalone load balancers
   app.get('/api/health', (_req, res) => {
@@ -793,7 +809,7 @@ async function startServer() {
   app.post('/api/auth/verify-super-admin', (req, res) => {
     const { userId, password } = req.body || {};
     if (
-      String(userId || '').trim() === SUPER_ADMIN_CREDENTIALS.userId &&
+      String(userId || '').trim().toLowerCase() === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
       String(password || '').trim() === SUPER_ADMIN_CREDENTIALS.password
     ) {
       return res.json({ authorized: true, userId: SUPER_ADMIN_CREDENTIALS.userId });
@@ -7791,6 +7807,12 @@ async function startServer() {
     return res.json({ deleted: true });
   });
 
+  return { app, server, wss, db, saveDatabase };
+}
+
+async function startServer() {
+  const { app, server, wss, db } = await createServerApp({ enableSockets: true });
+
   // Vite middleware in dev / static files in production
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -7820,28 +7842,38 @@ async function startServer() {
     });
   }
 
-  const PORT = Number(process.env.PORT || 3000);
-  const HOST = process.env.HOST || '0.0.0.0';
-  server.listen(PORT, HOST, () => {
-    console.log(`BNAS SaaS server listening on http://${HOST}:${PORT}`);
-  });
-
-  const gracefulShutdown = (signal: string) => {
-    console.log(`Received ${signal}, saving database and shutting down gracefully...`);
-    saveDatabase(db);
-    wss.close(() => {
-      server.close(() => {
-        process.exit(0);
-      });
+  if (server) {
+    const PORT = Number(process.env.PORT || 3000);
+    const HOST = process.env.HOST || '0.0.0.0';
+    server.listen(PORT, HOST, () => {
+      console.log(`BNAS SaaS server listening on http://${HOST}:${PORT}`);
     });
-    setTimeout(() => process.exit(0), 5000).unref();
-  };
 
-  process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
-  process.once('SIGINT', () => gracefulShutdown('SIGINT'));
+    const gracefulShutdown = (signal: string) => {
+      console.log(`Received ${signal}, saving database and shutting down gracefully...`);
+      saveDatabase(db);
+      if (wss) {
+        wss.close(() => {
+          server.close(() => {
+            process.exit(0);
+          });
+        });
+      } else {
+        server.close(() => {
+          process.exit(0);
+        });
+      }
+      setTimeout(() => process.exit(0), 5000).unref();
+    };
+
+    process.once('SIGTERM', () => gracefulShutdown('SIGTERM'));
+    process.once('SIGINT', () => gracefulShutdown('SIGINT'));
+  }
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start BNAS SaaS server:', err);
-  process.exit(1);
-});
+if (!IS_VERCEL && process.env.DISABLE_AUTO_LISTEN !== 'true') {
+  startServer().catch((err) => {
+    console.error('Failed to start BNAS SaaS server:', err);
+    process.exit(1);
+  });
+}

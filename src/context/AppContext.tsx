@@ -64,6 +64,9 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string) || '').replace(/\/+$/, '');
+const apiUrl = (path: string) => (path.startsWith('http') ? path : `${API_BASE}${path}`);
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<AppDatabaseState>(() => createInitialDatabase());
   const [loading, setLoading] = useState(true);
@@ -116,8 +119,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const refreshState = useCallback(async () => {
     try {
       const [stateRes, cfgRes] = await Promise.all([
-        fetch('/api/state'),
-        fetch('/api/public-config'),
+        fetch(apiUrl('/api/state')),
+        fetch(apiUrl('/api/public-config')),
       ]);
       if (stateRes.ok) {
         const data = (await stateRes.json()) as AppDatabaseState;
@@ -140,18 +143,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     refreshState();
   }, [refreshState]);
 
-  // WebSocket real-time synchronization with automatic reconnect
+  // WebSocket real-time synchronization with automatic backoff reconnect
   useEffect(() => {
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
+    let attempt = 0;
 
     const connect = () => {
       if (disposed) return;
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/ws`);
+      let wsEndpoint: string;
+      if (API_BASE) {
+        const parsedBase = new URL(API_BASE, window.location.origin);
+        const wsProto = parsedBase.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsEndpoint = `${wsProto}//${parsedBase.host}/ws`;
+      } else {
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        wsEndpoint = `${protocol}//${window.location.host}/ws`;
+      }
+
+      const ws = new WebSocket(wsEndpoint);
       wsRef.current = ws;
 
       ws.onopen = () => {
+        attempt = 0;
         setWsConnected(true);
         ws.send(
           JSON.stringify({
@@ -186,7 +200,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ws.onclose = () => {
         setWsConnected(false);
         if (!disposed) {
-          reconnectTimer = setTimeout(connect, 2500);
+          attempt += 1;
+          const delay = Math.min(30000, 2500 * Math.pow(2, Math.min(attempt - 1, 4)));
+          reconnectTimer = setTimeout(connect, delay);
         }
       };
 
@@ -237,22 +253,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const submitSuperAdminCredentials = useCallback(async (userId: string, password: string) => {
-    const res = await fetch('/api/auth/verify-super-admin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, password }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data.authorized) {
-      return data.error || 'Invalid Super Admin credentials.';
+    try {
+      const res = await fetch(apiUrl('/api/auth/verify-super-admin'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: userId.trim(), password: password.trim() }),
+      });
+      const rawText = await res.text();
+      let data: { authorized?: boolean; error?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as { authorized?: boolean; error?: string };
+        } catch {
+          data = {};
+        }
+      }
+      if (!res.ok || !data.authorized) {
+        return (
+          data.error ||
+          (res.status === 404 || res.status === 405
+            ? 'Verification endpoint unavailable on this host. Ensure API routes are deployed.'
+            : `Invalid Super Admin credentials (${res.status}).`)
+        );
+      }
+      const auth = { userId: userId.trim(), password: password.trim() };
+      setSuperAdminAuth(auth);
+      setPendingSuperAdminModal(false);
+      const cb = pendingCallbackRef.current;
+      pendingCallbackRef.current = null;
+      if (cb) cb(auth);
+      return null;
+    } catch {
+      return 'Unable to reach authentication server. Please verify your server deployment.';
     }
-    const auth = { userId, password };
-    setSuperAdminAuth(auth);
-    setPendingSuperAdminModal(false);
-    const cb = pendingCallbackRef.current;
-    pendingCallbackRef.current = null;
-    if (cb) cb(auth);
-    return null;
   }, []);
 
   const apiRequest = useCallback(
@@ -270,7 +303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         headers['x-super-admin-id'] = authToUse.userId;
         headers['x-super-admin-password'] = authToUse.password;
       }
-      const res = await fetch(url, {
+      const res = await fetch(apiUrl(url), {
         method,
         headers,
         body: body !== undefined ? JSON.stringify(body) : undefined,
