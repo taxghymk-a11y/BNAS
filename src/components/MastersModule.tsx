@@ -1,12 +1,24 @@
 import React, { useState } from 'react';
-import { CheckCircle2, KeyRound, Mail, Plus, ShieldOff, Trash2, UserCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  KeyRound,
+  Mail,
+  Plus,
+  RotateCcw,
+  ShieldOff,
+  Trash2,
+  UserCheck,
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ClientCategory, Department } from '../types';
 import { DashboardHeader } from './DashboardHeader';
 
 export const MastersModule: React.FC = () => {
-  const { db, apiRequest, requestSuperAdmin } = useApp();
+  const { db, currentUser, apiRequest, requestSuperAdmin } = useApp();
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmFreshReset, setConfirmFreshReset] = useState(false);
+  const [resettingFresh, setResettingFresh] = useState(false);
 
   // 1. Client Master
   const [cliCat, setCliCat] = useState<ClientCategory>('Direct Client');
@@ -110,19 +122,23 @@ export const MastersModule: React.FC = () => {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await apiRequest('/api/masters/clients', 'POST', {
-                category: cliCat,
-                name: cliName,
-                address: cliAddress,
-                contactNo: cliContact,
-                gstNo: cliGst,
-                openingBalanceAsOn010426: Number(cliOpening || 0),
-              });
-              setCliName('');
-              setCliAddress('');
-              setCliContact('');
-              setCliGst('');
-              setNotice('Client added to Master Registry.');
+              try {
+                await apiRequest('/api/masters/clients', 'POST', {
+                  category: cliCat,
+                  name: cliName,
+                  address: cliAddress,
+                  contactNo: cliContact,
+                  gstNo: cliGst,
+                  openingBalanceAsOn010426: Number(cliOpening || 0),
+                });
+                setCliName('');
+                setCliAddress('');
+                setCliContact('');
+                setCliGst('');
+                setNotice('Client added to Master Registry.');
+              } catch (err) {
+                setNotice(err instanceof Error ? err.message : 'Failed to add client.');
+              }
             }}
             className="grid grid-cols-2 gap-2.5"
           >
@@ -180,15 +196,38 @@ export const MastersModule: React.FC = () => {
             </button>
           </form>
           <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 text-xs">
-            {db.masters.clients.map((c) => (
-              <div key={c.id} className="py-2 flex justify-between gap-2">
-                <div>
-                  <span className="font-semibold text-slate-900">{c.name}</span>
-                  <span className="text-slate-500"> · {c.category}</span>
+            {db.masters.clients.length === 0 ? (
+              <p className="py-3 text-slate-400">No clients added yet.</p>
+            ) : (
+              db.masters.clients.map((c) => (
+                <div key={c.id} className="py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-slate-900">{c.name}</span>
+                    <span className="text-slate-500"> · {c.category}</span>
+                    {c.gstNo && (
+                      <div className="font-mono text-[11px] text-slate-500">{c.gstNo}</div>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await apiRequest(`/api/masters/clients/${c.id}`, 'DELETE', {
+                          actor: currentUser.name,
+                        });
+                        setNotice(`Deleted client "${c.name}".`);
+                      } catch (err) {
+                        setNotice(err instanceof Error ? err.message : 'Failed to delete client.');
+                      }
+                    }}
+                    title="Delete client"
+                    className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50 shrink-0"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
                 </div>
-                <span className="font-mono text-slate-500">{c.gstNo}</span>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -199,25 +238,37 @@ export const MastersModule: React.FC = () => {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              const cl = db.masters.clients.find((c) => c.id === cmpClientId);
-              await apiRequest('/api/masters/campaigns', 'POST', {
-                name: cmpName,
-                clientId: cmpClientId,
-                clientName: cl?.name || '',
-                startDate: '2026-11-15',
-                endDate: '2026-12-31',
-                notes: '',
-              });
-              setCmpName('');
-              setNotice('Campaign added to Master Registry.');
+              const effectiveClientId = cmpClientId || db.masters.clients[0]?.id || '';
+              const cl = db.masters.clients.find((c) => c.id === effectiveClientId);
+              if (!cl) {
+                setNotice('Add and select a Client first before creating a campaign.');
+                return;
+              }
+              try {
+                await apiRequest('/api/masters/campaigns', 'POST', {
+                  name: cmpName,
+                  clientId: cl.id,
+                  clientName: cl.name,
+                  startDate: '2026-11-15',
+                  endDate: '2026-12-31',
+                  notes: '',
+                });
+                setCmpName('');
+                setNotice('Campaign added to Master Registry.');
+              } catch (err) {
+                setNotice(err instanceof Error ? err.message : 'Failed to add campaign.');
+              }
             }}
             className="flex flex-wrap gap-2.5"
           >
             <select
-              value={cmpClientId}
+              value={cmpClientId || db.masters.clients[0]?.id || ''}
               onChange={(e) => setCmpClientId(e.target.value)}
               className="flex-1 rounded-lg border border-slate-200 px-2.5 py-2 text-xs"
             >
+              {db.masters.clients.length === 0 && (
+                <option value="">Add a client first...</option>
+              )}
               {db.masters.clients.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -240,12 +291,35 @@ export const MastersModule: React.FC = () => {
             </button>
           </form>
           <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 text-xs">
-            {db.masters.campaigns.map((cmp) => (
-              <div key={cmp.id} className="py-2 flex justify-between gap-2">
-                <span className="font-semibold text-slate-900">{cmp.name}</span>
-                <span className="text-slate-500">{cmp.clientName}</span>
-              </div>
-            ))}
+            {db.masters.campaigns.length === 0 ? (
+              <p className="py-3 text-slate-400">No campaigns added yet.</p>
+            ) : (
+              db.masters.campaigns.map((cmp) => (
+                <div key={cmp.id} className="py-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-slate-900">{cmp.name}</span>
+                    <span className="text-slate-500"> · {cmp.clientName}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await apiRequest(`/api/masters/campaigns/${cmp.id}`, 'DELETE', {
+                          actor: currentUser.name,
+                        });
+                        setNotice(`Deleted campaign "${cmp.name}".`);
+                      } catch (err) {
+                        setNotice(err instanceof Error ? err.message : 'Failed to delete campaign.');
+                      }
+                    }}
+                    title="Delete campaign"
+                    className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50 shrink-0"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -522,6 +596,25 @@ export const MastersModule: React.FC = () => {
                           >
                             Edit
                           </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await apiRequest(`/api/masters/landlords/${l.id}`, 'DELETE', {
+                                  actor: currentUser.name,
+                                });
+                                setNotice(`Deleted landlord "${l.name}".`);
+                              } catch (err) {
+                                setNotice(
+                                  err instanceof Error ? err.message : 'Failed to delete landlord.'
+                                );
+                              }
+                            }}
+                            title="Delete landlord"
+                            className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50 shrink-0"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
                         </div>
                       </div>
                       <p className="font-mono text-[11px] text-blue-700">
@@ -548,17 +641,21 @@ export const MastersModule: React.FC = () => {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await apiRequest('/api/masters/hiredAgencies', 'POST', {
-                name: hagName,
-                contactNo: hagContact,
-                gstNo: hagGst,
-                address: hagAddress,
-              });
-              setHagName('');
-              setHagContact('');
-              setHagGst('');
-              setHagAddress('');
-              setNotice('Hired Agency added to Master Registry.');
+              try {
+                await apiRequest('/api/masters/hiredAgencies', 'POST', {
+                  name: hagName,
+                  contactNo: hagContact,
+                  gstNo: hagGst,
+                  address: hagAddress,
+                });
+                setHagName('');
+                setHagContact('');
+                setHagGst('');
+                setHagAddress('');
+                setNotice('Hired Agency added to Master Registry.');
+              } catch (err) {
+                setNotice(err instanceof Error ? err.message : 'Failed to add hired agency.');
+              }
             }}
             className="grid grid-cols-2 gap-2.5"
           >
@@ -616,11 +713,32 @@ export const MastersModule: React.FC = () => {
                   key={ag.id}
                   className="rounded-lg border border-slate-200 p-3 text-xs"
                 >
-                  <div className="flex justify-between gap-2 font-semibold text-slate-900">
+                  <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
                     <span>{ag.name}</span>
-                    <span className="font-mono text-slate-500">
-                      {ag.contactNo || ag.gstNo || 'Active'}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono font-normal text-slate-500">
+                        {ag.contactNo || ag.gstNo || 'Active'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await apiRequest(`/api/masters/hiredAgencies/${ag.id}`, 'DELETE', {
+                              actor: currentUser.name,
+                            });
+                            setNotice(`Deleted hired agency "${ag.name}".`);
+                          } catch (err) {
+                            setNotice(
+                              err instanceof Error ? err.message : 'Failed to delete hired agency.'
+                            );
+                          }
+                        }}
+                        title="Delete hired agency"
+                        className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
                   </div>
                   {ag.address && (
                     <div className="mt-0.5 text-[11px] text-slate-500">{ag.address}</div>
@@ -996,18 +1114,41 @@ export const MastersModule: React.FC = () => {
             </div>
           </form>
           <div className="divide-y divide-slate-100 text-xs">
-            {db.masters.workers.map((w) => (
-              <div key={w.id} className="py-2 flex justify-between gap-2">
-                <div>
-                  <span className="font-semibold text-slate-900">{w.name}</span>
-                  <div className="text-[11px] text-slate-500">{w.address}</div>
+            {db.masters.workers.length === 0 ? (
+              <p className="py-3 text-slate-400">No workers added yet.</p>
+            ) : (
+              db.masters.workers.map((w) => (
+                <div key={w.id} className="py-2 flex items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-slate-900">{w.name}</span>
+                    <div className="text-[11px] text-slate-500">{w.address}</div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="text-right font-mono text-[11px] text-slate-600">
+                      <div>{w.mobileNo}</div>
+                      {w.panNo && <div>PAN: {w.panNo}</div>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await apiRequest(`/api/masters/workers/${w.id}`, 'DELETE', {
+                            actor: currentUser.name,
+                          });
+                          setNotice(`Deleted worker "${w.name}".`);
+                        } catch (err) {
+                          setNotice(err instanceof Error ? err.message : 'Failed to delete worker.');
+                        }
+                      }}
+                      title="Delete worker"
+                      className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
-                <div className="text-right font-mono text-[11px] text-slate-600">
-                  <div>{w.mobileNo}</div>
-                  <div>PAN: {w.panNo}</div>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -1107,95 +1248,125 @@ export const MastersModule: React.FC = () => {
           </form>
 
           <div className="divide-y divide-slate-100 text-xs">
-            {db.masters.users.map((u) => (
-              <div
-                key={u.id}
-                className="py-2.5 space-y-2"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="font-semibold text-slate-900">{u.name}</span>
-                    <span className="text-slate-500">
-                      {' '}
-                      · {u.department} · {u.role} ·{' '}
-                      <span
-                        className={
-                          u.twoFactorEnabled
-                            ? 'font-semibold text-emerald-700'
-                            : 'text-slate-500'
-                        }
-                      >
-                        {u.twoFactorEnabled ? '2FA Active' : '2FA Off'}
+            {db.masters.users.length === 0 ? (
+              <p className="py-3 text-slate-400">
+                No staff User IDs created yet. Create a User ID above to grant team access.
+              </p>
+            ) : (
+              db.masters.users.map((u) => (
+                <div
+                  key={u.id}
+                  className="py-2.5 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="font-semibold text-slate-900">{u.name}</span>
+                      <span className="text-slate-500">
+                        {' '}
+                        · {u.department} · {u.role} ·{' '}
+                        <span
+                          className={
+                            u.twoFactorEnabled
+                              ? 'font-semibold text-emerald-700'
+                              : 'text-slate-500'
+                          }
+                        >
+                          {u.twoFactorEnabled ? '2FA Active' : '2FA Off'}
+                        </span>
                       </span>
-                    </span>
-                    <div className="font-mono text-[11px] text-slate-500">{u.userId || u.email}</div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {u.twoFactorEnabled && (
+                      <div className="font-mono text-[11px] text-slate-500">{u.userId || u.email}</div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {u.twoFactorEnabled && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            requestSuperAdmin(async (auth) => {
+                              try {
+                                await apiRequest(
+                                  '/api/auth/2fa/admin-reset',
+                                  'POST',
+                                  { targetUserId: u.id },
+                                  auth
+                                );
+                                setNotice(`2FA reset for ${u.userId || u.email}.`);
+                              } catch (err) {
+                                setNotice(
+                                  err instanceof Error ? err.message : 'Failed to reset 2FA.'
+                                );
+                              }
+                            })
+                          }
+                          className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap"
+                        >
+                          <ShieldOff className="h-3 w-3" />
+                          Reset 2FA
+                        </button>
+                      )}
+                      {u.emailVerified ? (
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                          <UserCheck className="h-3.5 w-3.5" />
+                          Email Verified
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-[10px] text-amber-700">
+                            Code: {u.confirmationCode}
+                          </span>
+                          <input
+                            placeholder="Enter code"
+                            value={verifyCodes[u.id] || ''}
+                            onChange={(e) =>
+                              setVerifyCodes((prev) => ({
+                                ...prev,
+                                [u.id]: e.target.value,
+                              }))
+                            }
+                            className="w-20 rounded border border-slate-200 px-2 py-1 font-mono text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await apiRequest('/api/auth/verify-user-email', 'POST', {
+                                userId: u.id,
+                                code: verifyCodes[u.id] || u.confirmationCode,
+                              });
+                              setNotice(`Email verified for ${u.name}.`);
+                            }}
+                            className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            Confirm
+                          </button>
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
                           requestSuperAdmin(async (auth) => {
                             try {
                               await apiRequest(
-                                '/api/auth/2fa/admin-reset',
-                                'POST',
-                                { targetUserId: u.id },
+                                `/api/masters/users/${u.id}`,
+                                'DELETE',
+                                { actor: currentUser.name },
                                 auth
                               );
-                              setNotice(`2FA reset for ${u.userId || u.email}.`);
+                              setNotice(`Deleted User ID ${u.userId || u.email}.`);
                             } catch (err) {
                               setNotice(
-                                err instanceof Error ? err.message : 'Failed to reset 2FA.'
+                                err instanceof Error ? err.message : 'Failed to delete user.'
                               );
                             }
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap"
+                        title="Delete User ID"
+                        className="inline-flex items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100 whitespace-nowrap"
                       >
-                        <ShieldOff className="h-3 w-3" />
-                        Reset 2FA
+                        <Trash2 className="h-3 w-3" />
+                        Delete
                       </button>
-                    )}
-                    {u.emailVerified ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                        <UserCheck className="h-3.5 w-3.5" />
-                        Email Verified
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-amber-700">
-                          Code: {u.confirmationCode}
-                        </span>
-                        <input
-                          placeholder="Enter code"
-                          value={verifyCodes[u.id] || ''}
-                          onChange={(e) =>
-                            setVerifyCodes((prev) => ({
-                              ...prev,
-                              [u.id]: e.target.value,
-                            }))
-                          }
-                          className="w-20 rounded border border-slate-200 px-2 py-1 font-mono text-xs"
-                        />
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await apiRequest('/api/auth/verify-user-email', 'POST', {
-                              userId: u.id,
-                              code: verifyCodes[u.id] || u.confirmationCode,
-                            });
-                            setNotice(`Email verified for ${u.name}.`);
-                          }}
-                          className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
-                        >
-                          <CheckCircle2 className="h-3 w-3" />
-                          Confirm
-                        </button>
-                      </div>
-                    )}
+                    </div>
                   </div>
-                </div>
                 <div className="flex items-center gap-2">
                   <input
                     type="password"
@@ -1242,8 +1413,71 @@ export const MastersModule: React.FC = () => {
                   </button>
                 </div>
               </div>
-            ))}
+              ))
+            )}
           </div>
+        </div>
+      </div>
+
+      {/* Super Admin Fresh Start / Data Wipe Panel */}
+      <div className="rounded-xl border border-red-200 bg-red-50/60 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-red-900">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <h2 className="font-display text-sm font-bold">
+                Start Fresh — Delete All Existing User IDs &amp; Operational Data
+              </h2>
+            </div>
+            <p className="text-xs text-red-800/80">
+              Clears all staff User IDs, saved passwords, 2FA secrets, inventory sites, clients, bookings, POs, accounts, and HR records. Super Admin sign-in remains active so you can rebuild from scratch.
+            </p>
+          </div>
+          {!confirmFreshReset ? (
+            <button
+              type="button"
+              onClick={() => setConfirmFreshReset(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 whitespace-nowrap shrink-0"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Delete All Data &amp; Users
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={resettingFresh}
+                onClick={() => setConfirmFreshReset(false)}
+                className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resettingFresh}
+                onClick={() => {
+                  requestSuperAdmin(async (auth) => {
+                    setResettingFresh(true);
+                    try {
+                      await apiRequest('/api/system/reset-fresh', 'POST', {}, auth);
+                      setConfirmFreshReset(false);
+                      setNotice('All existing User IDs and operational data have been wiped clean.');
+                    } catch (err) {
+                      setNotice(
+                        err instanceof Error ? err.message : 'Failed to reset database.'
+                      );
+                    } finally {
+                      setResettingFresh(false);
+                    }
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-red-700 px-4 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-60 whitespace-nowrap"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {resettingFresh ? 'Wiping...' : 'Confirm Permanent Wipe'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

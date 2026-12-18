@@ -165,36 +165,10 @@ function loadDatabase(): AppDatabaseState {
       const parsed = JSON.parse(raw) as AppDatabaseState;
       if (parsed && Array.isArray(parsed.inventory) && parsed.masters) {
         if (!Array.isArray(parsed.masters.hiredAgencies)) {
-          parsed.masters.hiredAgencies = [
-            'Northeast Station Media Partners',
-            'Khasi Hills Outdoor Media',
-          ];
+          parsed.masters.hiredAgencies = [];
         }
         if (!Array.isArray(parsed.masters.hiredAgencyRecords)) {
-          parsed.masters.hiredAgencyRecords = parsed.masters.hiredAgencies.map(
-            (name, idx) => ({
-              id: `hag-${idx + 1}`,
-              name,
-              contactNo:
-                name === 'Northeast Station Media Partners'
-                  ? '9864077812'
-                  : name === 'Khasi Hills Outdoor Media'
-                  ? '9436155490'
-                  : '',
-              gstNo:
-                name === 'Northeast Station Media Partners'
-                  ? '18AABCN4412K1Z3'
-                  : name === 'Khasi Hills Outdoor Media'
-                  ? '17AAACK8192P1Z8'
-                  : '',
-              address:
-                name === 'Northeast Station Media Partners'
-                  ? 'Paltan Bazar, Guwahati-781008'
-                  : name === 'Khasi Hills Outdoor Media'
-                  ? 'Police Bazar, Shillong-793001'
-                  : '',
-            })
-          );
+          parsed.masters.hiredAgencyRecords = [];
         }
         if (!Array.isArray(parsed.masters.inactiveReasons)) {
           parsed.masters.inactiveReasons = [
@@ -336,7 +310,7 @@ function loadDatabase(): AppDatabaseState {
           }
         }
         if (!Array.isArray(parsed.flexReceipts)) {
-          parsed.flexReceipts = createInitialDatabase().flexReceipts;
+          parsed.flexReceipts = [];
         }
         for (const r of parsed.flexReceipts || []) {
           if (!r.receivedTime && r.createdAt) {
@@ -419,59 +393,35 @@ function loadDatabase(): AppDatabaseState {
             }
           }
         }
-        if (
-          !Array.isArray(parsed.hrEmployees) ||
-          !Array.isArray(parsed.hrAttendance) ||
-          !Array.isArray(parsed.hrLeaves) ||
-          !Array.isArray(parsed.hrPayrolls) ||
-          !Array.isArray(parsed.employeeVouchers) ||
-          !Array.isArray(parsed.tourReports) ||
-          !Array.isArray(parsed.employeeBudgets) ||
-          !Array.isArray(parsed.dailyConveyances) ||
-          !Array.isArray(parsed.hrDutyTrips)
-        ) {
-          const seed = createInitialDatabase();
-          if (!Array.isArray(parsed.hrEmployees)) parsed.hrEmployees = seed.hrEmployees;
-          if (!Array.isArray(parsed.hrAttendance)) parsed.hrAttendance = seed.hrAttendance;
-          if (!Array.isArray(parsed.hrLeaves)) parsed.hrLeaves = seed.hrLeaves;
-          if (!Array.isArray(parsed.hrPayrolls)) parsed.hrPayrolls = seed.hrPayrolls;
-          if (!Array.isArray(parsed.employeeVouchers))
-            parsed.employeeVouchers = seed.employeeVouchers;
-          if (!Array.isArray(parsed.tourReports)) parsed.tourReports = seed.tourReports;
-          if (!Array.isArray(parsed.employeeBudgets))
-            parsed.employeeBudgets = seed.employeeBudgets;
-          if (!Array.isArray(parsed.dailyConveyances))
-            parsed.dailyConveyances = seed.dailyConveyances;
-          if (!Array.isArray(parsed.hrDutyTrips))
-            parsed.hrDutyTrips = seed.hrDutyTrips;
-        }
+        if (!Array.isArray(parsed.hrEmployees)) parsed.hrEmployees = [];
+        if (!Array.isArray(parsed.hrAttendance)) parsed.hrAttendance = [];
+        if (!Array.isArray(parsed.hrLeaves)) parsed.hrLeaves = [];
+        if (!Array.isArray(parsed.hrPayrolls)) parsed.hrPayrolls = [];
+        if (!Array.isArray(parsed.employeeVouchers)) parsed.employeeVouchers = [];
+        if (!Array.isArray(parsed.tourReports)) parsed.tourReports = [];
+        if (!Array.isArray(parsed.employeeBudgets)) parsed.employeeBudgets = [];
+        if (!Array.isArray(parsed.dailyConveyances)) parsed.dailyConveyances = [];
+        if (!Array.isArray(parsed.hrDutyTrips)) parsed.hrDutyTrips = [];
         if (!Array.isArray(parsed.billingDespatches)) {
-          parsed.billingDespatches = createInitialDatabase().billingDespatches;
+          parsed.billingDespatches = [];
         }
         if (!Array.isArray(parsed.clientAdjustments)) {
           parsed.clientAdjustments = [];
         }
-        if (!Array.isArray(parsed.liabilitySheets) || parsed.liabilitySheets.length === 0) {
-          parsed.liabilitySheets = createInitialDatabase().liabilitySheets;
+        if (!Array.isArray(parsed.liabilitySheets)) {
+          parsed.liabilitySheets = [];
         }
-        if (!Array.isArray(parsed.bankBalanceReports) || parsed.bankBalanceReports.length === 0) {
-          parsed.bankBalanceReports = createInitialDatabase().bankBalanceReports;
+        if (!Array.isArray(parsed.bankBalanceReports)) {
+          parsed.bankBalanceReports = [];
         }
         if (!Array.isArray(parsed.hoardingElectricityExpenses)) {
-          parsed.hoardingElectricityExpenses =
-            createInitialDatabase().hoardingElectricityExpenses;
+          parsed.hoardingElectricityExpenses = [];
         }
         if (!Array.isArray(parsed.directorCalculationSheets)) {
-          parsed.directorCalculationSheets =
-            createInitialDatabase().directorCalculationSheets;
+          parsed.directorCalculationSheets = [];
         }
-        if (Array.isArray(parsed.tasks) && !parsed.tasks.some((t) => t.directorFocus)) {
-          const seedDirTasks = createInitialDatabase().tasks.filter((t) => t.directorFocus);
-          const existingIds = new Set(parsed.tasks.map((t) => t.id));
-          const toPrepend = seedDirTasks.filter((t) => !existingIds.has(t.id));
-          if (toPrepend.length > 0) {
-            parsed.tasks = [...toPrepend, ...parsed.tasks];
-          }
+        if (!Array.isArray(parsed.tasks)) {
+          parsed.tasks = [];
         }
         const allowedVoucherTypes: EmployeeVoucherType[] = [
           'Petty Cash Voucher',
@@ -1079,7 +1029,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       resolvedUser = matchedUser || {
         id: 'usr-1',
         userId: SUPER_ADMIN_CREDENTIALS.userId,
-        name: 'Rajesh Sharma (Director)',
+        name: 'BNAS Super Admin',
         email: SUPER_ADMIN_CREDENTIALS.userId,
         department: 'Management' as Department,
         role: 'Super Admin' as const,
@@ -1223,7 +1173,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     const resolvedUser = matchedUser || {
       id: payload.id,
       userId: payload.userId,
-      name: 'Rajesh Sharma (Director)',
+      name: 'BNAS Super Admin',
       email: payload.userId,
       department: 'Management' as Department,
       role: 'Super Admin' as const,
@@ -1466,7 +1416,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       user: matchedUser || {
         id: session.id,
         userId: session.userId,
-        name: 'Rajesh Sharma (Director)',
+        name: 'BNAS Super Admin',
         email: session.userId,
         department: 'Management',
         role: 'Super Admin',
@@ -2035,6 +1985,149 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     db.masters.poPurposes = current.filter((p) => p !== purposeName);
     broadcastState(`Removed PO purpose "${purposeName}"`, req.body?.actor || 'Admin');
     return res.json({ ok: true, masters: db.masters });
+  });
+
+  app.delete('/api/masters/users/:id', (req, res) => {
+    if (!verifySuperAdmin(req.headers, req.body)) {
+      return res
+        .status(403)
+        .json({ error: 'Super Admin authorisation required to delete user accounts.' });
+    }
+    const targetId = String(req.params.id || '').trim();
+    const idx = (db.masters.users || []).findIndex(
+      (u) => u.id === targetId || u.userId.trim().toLowerCase() === targetId.toLowerCase()
+    );
+    if (idx === -1) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
+    const [removed] = db.masters.users.splice(idx, 1);
+    const authStore = loadAuthStore();
+    const keysToDelete = new Set(
+      [removed.userId, removed.email]
+        .filter(Boolean)
+        .map((k) => String(k).trim().toLowerCase())
+    );
+    for (const k of keysToDelete) {
+      delete authStore.passwordHashes[k];
+      delete authStore.twoFactorByUser[k];
+    }
+    saveAuthStore(authStore);
+    broadcastState(`Deleted user account ${removed.userId}`, 'Super Admin');
+    return res.json({ ok: true, masters: db.masters });
+  });
+
+  app.delete('/api/masters/:kind/:id', (req, res) => {
+    const { kind, id } = req.params;
+    const actor = String(req.body?.actor || 'Admin').trim() || 'Admin';
+    switch (kind) {
+      case 'clients': {
+        const before = db.masters.clients.length;
+        db.masters.clients = db.masters.clients.filter((c) => c.id !== id);
+        if (db.masters.clients.length === before) {
+          return res.status(404).json({ error: 'Client not found.' });
+        }
+        break;
+      }
+      case 'campaigns': {
+        const before = db.masters.campaigns.length;
+        db.masters.campaigns = db.masters.campaigns.filter((c) => c.id !== id);
+        if (db.masters.campaigns.length === before) {
+          return res.status(404).json({ error: 'Campaign not found.' });
+        }
+        break;
+      }
+      case 'landlords': {
+        const before = db.masters.landlords.length;
+        db.masters.landlords = db.masters.landlords.filter((l) => l.id !== id);
+        if (db.masters.landlords.length === before) {
+          return res.status(404).json({ error: 'Landlord not found.' });
+        }
+        break;
+      }
+      case 'workers': {
+        const before = db.masters.workers.length;
+        db.masters.workers = db.masters.workers.filter((w) => w.id !== id);
+        if (db.masters.workers.length === before) {
+          return res.status(404).json({ error: 'Worker not found.' });
+        }
+        break;
+      }
+      case 'hiredAgencies': {
+        const rec = (db.masters.hiredAgencyRecords || []).find((a) => a.id === id);
+        if (!rec) {
+          return res.status(404).json({ error: 'Hired Agency not found.' });
+        }
+        db.masters.hiredAgencyRecords = (db.masters.hiredAgencyRecords || []).filter(
+          (a) => a.id !== id
+        );
+        db.masters.hiredAgencies = (db.masters.hiredAgencies || []).filter(
+          (n) => n.toLowerCase() !== rec.name.toLowerCase()
+        );
+        break;
+      }
+      default:
+        return res.status(400).json({ error: `Cannot delete item from master "${kind}".` });
+    }
+    broadcastState(`Deleted entry from ${kind} master`, actor);
+    return res.json({ ok: true, masters: db.masters });
+  });
+
+  app.delete('/api/masters/:kind', (req, res) => {
+    const { kind } = req.params;
+    const itemName = String(req.body?.name || '').trim();
+    const actor = String(req.body?.actor || 'Admin').trim() || 'Admin';
+    if (!itemName) {
+      return res.status(400).json({ error: 'Item name is required.' });
+    }
+    switch (kind) {
+      case 'revenueHeads':
+        db.masters.revenueHeads = db.masters.revenueHeads.filter((x) => x !== itemName);
+        break;
+      case 'ownerships':
+        db.masters.ownerships = db.masters.ownerships.filter((x) => x !== itemName);
+        break;
+      case 'mediaTypes':
+        db.masters.mediaTypes = db.masters.mediaTypes.filter((x) => x !== itemName);
+        break;
+      case 'expenseHeads':
+        db.masters.expenseHeads = db.masters.expenseHeads.filter((x) => x !== itemName);
+        break;
+      case 'inactiveReasons':
+        db.masters.inactiveReasons = (db.masters.inactiveReasons || []).filter(
+          (x) => x !== itemName
+        );
+        break;
+      case 'states':
+        db.masters.states = db.masters.states.filter((x) => x !== itemName);
+        delete db.masters.zonesByState[itemName];
+        break;
+      case 'zones': {
+        const st = String(req.body?.state || '').trim();
+        if (st && Array.isArray(db.masters.zonesByState[st])) {
+          db.masters.zonesByState[st] = db.masters.zonesByState[st].filter((z) => z !== itemName);
+        }
+        break;
+      }
+      default:
+        return res.status(400).json({ error: `Cannot remove item from "${kind}".` });
+    }
+    broadcastState(`Removed "${itemName}" from ${kind}`, actor);
+    return res.json({ ok: true, masters: db.masters });
+  });
+
+  app.post('/api/system/reset-fresh', (req, res) => {
+    if (!verifySuperAdmin(req.headers, req.body)) {
+      return res.status(403).json({
+        error: 'Super Admin authorisation required to wipe all data and start fresh.',
+      });
+    }
+    const freshDb = createInitialDatabase();
+    for (const key of Object.keys(db) as (keyof AppDatabaseState)[]) {
+      (db as unknown as Record<string, unknown>)[key] = freshDb[key];
+    }
+    saveAuthStore({ passwordHashes: {}, twoFactorByUser: {} });
+    broadcastState('Reset all users and data to fresh empty state', 'Super Admin');
+    return res.json({ ok: true, state: db });
   });
 
   // Super Admin Only: Set, modify, lock, or unlock a client's Opening Balance with Opening Balance Date
@@ -7878,13 +7971,23 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     }
 
     if (accounts.length === 0) {
-      accounts = createInitialDatabase().bankBalanceReports[0].accounts.map((acc, idx) => ({
-        ...acc,
-        id: `ba-${Date.now()}-${idx}`,
-        bankBalanceAmount: 0,
-        chequesIssued: [],
-        chequesDeposited: [],
-      }));
+      accounts = [
+        {
+          id: `ba-${Date.now()}-0`,
+          bankTitle: 'PRIMARY BANK ACCOUNT',
+          accountNo: '',
+          accountType: 'OD',
+          odDateLabel: 'BANK OD',
+          odParticulars: 'OD LIMIT',
+          odLimitAmount: 0,
+          odRemarks: '',
+          bankParticulars: 'BALANCE AS PER BANK',
+          bankBalanceAmount: 0,
+          bankRemarks: '',
+          chequesIssued: [],
+          chequesDeposited: [],
+        },
+      ];
     }
 
     const status: BankBalanceReportRecord['status'] =

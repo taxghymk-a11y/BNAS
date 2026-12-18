@@ -89,6 +89,18 @@ const AppContext = createContext<AppContextValue | null>(null);
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string) || '').replace(/\/+$/, '');
 const apiUrl = (path: string) => (path.startsWith('http') ? path : `${API_BASE}${path}`);
 
+const GUEST_PLACEHOLDER_USER: UserAccount = {
+  id: '',
+  userId: '',
+  name: 'BNAS User',
+  email: '',
+  department: 'Management',
+  role: 'Executive',
+  emailVerified: false,
+  twoFactorEnabled: false,
+  createdAt: '',
+};
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<AppDatabaseState>(() => createInitialDatabase());
   const [loading, setLoading] = useState(true);
@@ -118,7 +130,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     },
     []
   );
-  const [currentUser, setCurrentUser] = useState<UserAccount>(() => createInitialDatabase().masters.users[0]);
+  const [currentUser, setCurrentUser] = useState<UserAccount>(GUEST_PLACEHOLDER_USER);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [superAdminAuth, setSuperAdminAuth] = useState<SuperAdminAuth | null>(null);
@@ -402,6 +414,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuthToken(null);
     setSuperAdminAuth(null);
     setPendingSuperAdminModal(false);
+    setCurrentUser(GUEST_PLACEHOLDER_USER);
     setIsAuthenticated(false);
     setToasts([]);
   }, [authToken]);
@@ -512,6 +525,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? json.error
             : `Request failed (${res.status})`;
         throw new Error(errMsg);
+      }
+      if (json && typeof json === 'object' && 'state' in json && json.state) {
+        setDb(json.state as AppDatabaseState);
+      } else {
+        try {
+          const syncHeaders: Record<string, string> = {};
+          if (authToken) {
+            syncHeaders.Authorization = `Bearer ${authToken}`;
+          }
+          const stateRes = await fetch(apiUrl('/api/state'), { headers: syncHeaders });
+          if (stateRes.ok) {
+            const latestState = (await stateRes.json()) as AppDatabaseState;
+            setDb(latestState);
+          }
+        } catch {
+          // Ignore background sync failure; WebSocket may still deliver state
+        }
       }
       return json as T;
     },
