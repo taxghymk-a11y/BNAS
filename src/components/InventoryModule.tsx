@@ -64,6 +64,7 @@ export const InventoryModule: React.FC = () => {
   } | null>(null);
   const [actionMsg, setActionMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [savingSite, setSavingSite] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -346,19 +347,21 @@ export const InventoryModule: React.FC = () => {
 
   const handleSaveSite = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingSite) return;
     setErrorMsg(null);
     requestSuperAdmin(async (auth) => {
+      setSavingSite(true);
       try {
         const landlord = db.masters.landlords.find((l) => l.id === formLandlordId);
         const isHired = formOwnership.toUpperCase() === 'HIRED';
         const isInactive = formInventoryStatus === 'Inactive';
         const sitePayload = {
-          code: formCode,
-          location: formLocation,
+          code: formCode.trim(),
+          location: formLocation.trim(),
           facingDirection: formFacing,
-          state: formState,
-          zone: formZone,
-          mediaType: formMediaType,
+          state: formState || 'Assam',
+          zone: formZone || 'General',
+          mediaType: formMediaType || 'Hoarding',
           type: formType,
           status: isInactive ? ('Blocked' as SiteStatus) : formStatus,
           inventoryStatus: formInventoryStatus,
@@ -368,7 +371,7 @@ export const InventoryModule: React.FC = () => {
           heightFt: Number(formHeight),
           totalSqFt: Number(formWidth) * Number(formHeight),
           position: formPosition,
-          ownership: formOwnership,
+          ownership: formOwnership || 'BNAS',
           landlordId: isHired ? null : formLandlordId || null,
           landlordName: isHired ? 'N/A' : landlord?.name || 'Unassigned',
           hiredAgencyName: isHired ? formHiredAgencyName.trim() : undefined,
@@ -408,6 +411,8 @@ export const InventoryModule: React.FC = () => {
             ? 'Failed to update site'
             : 'Failed to add site'
         );
+      } finally {
+        setSavingSite(false);
       }
     });
   };
@@ -416,16 +421,21 @@ export const InventoryModule: React.FC = () => {
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
+    setErrorMsg(null);
     try {
       const parsed = await parseInventoryExcelFile(file);
       requestSuperAdmin(async (auth) => {
-        const res = await apiRequest<{ imported: number }>(
-          '/api/inventory/bulk-import',
-          'POST',
-          { sites: parsed },
-          auth
-        );
-        setActionMsg(`Imported ${res.imported} hoarding sites from Excel.`);
+        try {
+          const res = await apiRequest<{ imported: number }>(
+            '/api/inventory/bulk-import',
+            'POST',
+            { sites: parsed },
+            auth
+          );
+          setActionMsg(`Imported ${res.imported} hoarding sites from Excel.`);
+        } catch (err) {
+          setErrorMsg(err instanceof Error ? err.message : 'Excel import failed');
+        }
       });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Excel import failed');
@@ -1061,6 +1071,14 @@ export const InventoryModule: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveSite} className="mt-5 space-y-4">
+              {errorMsg && (
+                <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-900">
+                  <span>{errorMsg}</span>
+                  <button type="button" onClick={() => setErrorMsg(null)}>
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700">
@@ -1113,7 +1131,12 @@ export const InventoryModule: React.FC = () => {
                     }}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
                   >
-                    {db.masters.states.map((st) => (
+                    {Array.from(
+                      new Set([
+                        ...(db.masters.states.length > 0 ? db.masters.states : ['Assam']),
+                        ...(formState ? [formState] : []),
+                      ])
+                    ).map((st) => (
                       <option key={st} value={st}>
                         {st}
                       </option>
@@ -1153,7 +1176,12 @@ export const InventoryModule: React.FC = () => {
                     onChange={(e) => setFormMediaType(e.target.value)}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
                   >
-                    {db.masters.mediaTypes.map((m) => (
+                    {Array.from(
+                      new Set([
+                        ...(db.masters.mediaTypes.length > 0 ? db.masters.mediaTypes : ['Hoarding']),
+                        ...(formMediaType ? [formMediaType] : []),
+                      ])
+                    ).map((m) => (
                       <option key={m} value={m}>
                         {m}
                       </option>
@@ -1353,7 +1381,12 @@ export const InventoryModule: React.FC = () => {
                     }}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
                   >
-                    {db.masters.ownerships.map((o) => (
+                    {Array.from(
+                      new Set([
+                        ...(db.masters.ownerships.length > 0 ? db.masters.ownerships : ['BNAS']),
+                        ...(formOwnership ? [formOwnership] : []),
+                      ])
+                    ).map((o) => (
                       <option key={o} value={o}>
                         {o}
                       </option>
@@ -1418,6 +1451,7 @@ export const InventoryModule: React.FC = () => {
                       onChange={(e) => setFormLandlordId(e.target.value)}
                       className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
                     >
+                      <option value="">Unassigned</option>
                       {db.masters.landlords.map((l) => (
                         <option key={l.id} value={l.id}>
                           {l.name}
@@ -1502,9 +1536,12 @@ export const InventoryModule: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+                  disabled={savingSite}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
                 >
-                  {editingSiteId ? (
+                  {savingSite ? (
+                    'Saving...'
+                  ) : editingSiteId ? (
                     <>
                       <Save className="h-3.5 w-3.5" />
                       Save Site Modifications

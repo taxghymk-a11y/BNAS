@@ -30,6 +30,7 @@ interface ToastMessage {
   id: string;
   text: string;
   actor?: string;
+  tone?: 'info' | 'error';
 }
 
 export interface LoginStepResult {
@@ -139,14 +140,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const pendingCallbackRef = useRef<((auth: SuperAdminAuth) => void) | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const mapsApiKeyRef = useRef<string>(mapsApiKey);
+  const hasLoadedOnceRef = useRef(false);
+  const lastStateRevRef = useRef<number>(-1);
 
-  const pushToast = useCallback((text: string, actor?: string) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setToasts((prev) => [{ id, text, actor }, ...prev].slice(0, 4));
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4500);
-  }, []);
+  useEffect(() => {
+    mapsApiKeyRef.current = mapsApiKey;
+  }, [mapsApiKey]);
+
+  const pushToast = useCallback(
+    (text: string, actor?: string, tone: 'info' | 'error' = 'info') => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setToasts((prev) => [{ id, text, actor, tone }, ...prev].slice(0, 4));
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, tone === 'error' ? 7000 : 4500);
+    },
+    []
+  );
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -163,27 +174,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         fetch(apiUrl('/api/public-config')),
       ]);
       if (stateRes.ok) {
+        const revHeader = stateRes.headers.get('x-bnas-state-rev');
+        const parsedRev = revHeader !== null ? Number(revHeader) : NaN;
         const data = (await stateRes.json()) as AppDatabaseState;
-        setDb(data);
+        if (!Number.isFinite(parsedRev) || parsedRev >= lastStateRevRef.current) {
+          if (Number.isFinite(parsedRev)) {
+            lastStateRevRef.current = parsedRev;
+          }
+          setDb(data);
+        }
       }
       if (cfgRes.ok) {
         const cfg = (await cfgRes.json()) as { mapsApiKey?: string };
-        if (cfg.mapsApiKey && !mapsApiKey) {
+        if (cfg.mapsApiKey && !mapsApiKeyRef.current) {
           setMapsApiKey(cfg.mapsApiKey);
         }
       }
     } catch (err) {
       console.error('Failed to fetch initial state:', err);
     } finally {
+      hasLoadedOnceRef.current = true;
       setLoading(false);
     }
-  }, [mapsApiKey, authToken]);
+  }, [authToken]);
 
   useEffect(() => {
     if (isAuthenticated) {
-      setLoading(true);
+      if (!hasLoadedOnceRef.current) {
+        setLoading(true);
+      }
       refreshState();
     } else {
+      hasLoadedOnceRef.current = false;
+      lastStateRevRef.current = -1;
       setLoading(false);
     }
   }, [isAuthenticated, refreshState]);
@@ -236,6 +259,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setDb(msg.state);
             setLoading(false);
           } else if (msg.type === 'state:updated' && msg.state) {
+            if (typeof msg.stateRev === 'number' && msg.stateRev > lastStateRevRef.current) {
+              lastStateRevRef.current = msg.stateRev;
+            }
             setDb(msg.state);
             if (msg.eventLabel) {
               pushToast(msg.eventLabel, msg.actor);
@@ -415,6 +441,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSuperAdminAuth(null);
     setPendingSuperAdminModal(false);
     setCurrentUser(GUEST_PLACEHOLDER_USER);
+    hasLoadedOnceRef.current = false;
+    lastStateRevRef.current = -1;
     setIsAuthenticated(false);
     setToasts([]);
   }, [authToken]);
@@ -505,11 +533,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         headers['x-super-admin-id'] = authToUse.userId;
         headers['x-super-admin-password'] = authToUse.password;
       }
-      const res = await fetch(apiUrl(url), {
-        method,
-        headers,
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
+      let res: Response;
+      try {
+        res = await fetch(apiUrl(url), {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+      } catch (networkErr) {
+        const errMsg = 'Unable to reach server to save data. Check your connection and try again.';
+        pushToast(errMsg, 'Save Failed', 'error');
+        throw networkErr instanceof Error ? new Error(errMsg) : new Error(errMsg);
+      }
       const rawText = await res.text();
       let json: Record<string, unknown> = {};
       if (rawText) {
@@ -523,8 +558,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const errMsg =
           typeof json.error === 'string' && json.error
             ? json.error
-            : `Request failed (${res.status})`;
+            : `Save request failed (${res.status}).`;
+        pushToast(errMsg, 'Save Failed', 'error');
         throw new Error(errMsg);
+      }
+      const mutationRevHeader = res.headers.get('x-bnas-state-rev');
+      const mutationRev = mutationRevHeader !== null ? Number(mutationRevHeader) : NaN;
+      if (Number.isFinite(mutationRev) && mutationRev > lastStateRevRef.current) {
+        lastStateRevRef.current = mutationRev;
       }
       if (json && typeof json === 'object' && 'state' in json && json.state) {
         setDb(json.state as AppDatabaseState);
@@ -536,8 +577,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
           const stateRes = await fetch(apiUrl('/api/state'), { headers: syncHeaders });
           if (stateRes.ok) {
-            const latestState = (await stateRes.json()) as AppDatabaseState;
-            setDb(latestState);
+            const stateRevHeader = stateRes.headers.get('x-bnas-state-rev');
+            const stateRev = stateRevHeader !== null ? Number(stateRevHeader) : NaN;
+            if (!Number.isFinite(stateRev) || stateRev >= lastStateRevRef.current) {
+              const latestState = (await stateRes.json()) as AppDatabaseState;
+              if (Number.isFinite(stateRev)) {
+                lastStateRevRef.current = stateRev;
+              }
+              setDb(latestState);
+            } else {
+              pushToast(
+                'Saved, but another server instance returned older data. A persistent cloud database is recommended on serverless hosts.',
+                'Sync Warning',
+                'error'
+              );
+            }
           }
         } catch {
           // Ignore background sync failure; WebSocket may still deliver state
@@ -545,7 +599,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       return json as T;
     },
-    [superAdminAuth, authToken]
+    [superAdminAuth, authToken, pushToast]
   );
 
   return (

@@ -549,14 +549,68 @@ function loadDatabase(): AppDatabaseState {
   return initial;
 }
 
-function saveDatabase(state: AppDatabaseState) {
+interface PersistResult {
+  ok: boolean;
+  error?: string;
+}
+
+let storageWritable = true;
+let lastPersistError: string | null = null;
+
+function writeFileAtomically(filePath: string, content: string): void {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+  const tmpFile = `${filePath}.tmp.${process.pid}.${Date.now()}.${Math.random()
+    .toString(36)
+    .slice(2, 6)}`;
+  try {
+    fs.writeFileSync(tmpFile, content, 'utf-8');
+    fs.renameSync(tmpFile, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpFile)) {
+        fs.unlinkSync(tmpFile);
+      }
+    } catch {
+      // ignore temp cleanup errors
+    }
+    throw err;
+  }
+}
+
+function checkStorageWritable(): boolean {
   try {
     if (!fs.existsSync(DATA_DIR)) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
-    fs.writeFileSync(DB_FILE, JSON.stringify(state, null, 2), 'utf-8');
+    fs.accessSync(DATA_DIR, fs.constants.W_OK);
+    storageWritable = !lastPersistError;
+    return storageWritable;
+  } catch {
+    storageWritable = false;
+    return false;
+  }
+}
+
+function createPersistError(message: string): Error & { statusCode: number } {
+  const err = new Error(message) as Error & { statusCode: number };
+  err.statusCode = 500;
+  return err;
+}
+
+function saveDatabase(state: AppDatabaseState): PersistResult {
+  try {
+    writeFileAtomically(DB_FILE, JSON.stringify(state, null, 2));
+    lastPersistError = null;
+    storageWritable = true;
+    return { ok: true };
   } catch (err) {
+    const detail = err instanceof Error ? err.message : 'Unknown write error';
+    lastPersistError = detail;
+    storageWritable = false;
     console.error('Failed to persist database:', err);
+    return { ok: false, error: detail };
   }
 }
 
@@ -596,14 +650,27 @@ function loadAuthStore(): AuthStore {
   return { passwordHashes: {}, twoFactorByUser: {} };
 }
 
-function saveAuthStore(store: AuthStore) {
+function saveAuthStore(store: AuthStore): PersistResult {
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    fs.writeFileSync(AUTH_FILE, JSON.stringify(store, null, 2), 'utf-8');
+    writeFileAtomically(AUTH_FILE, JSON.stringify(store, null, 2));
+    lastPersistError = null;
+    storageWritable = true;
+    return { ok: true };
   } catch (err) {
+    const detail = err instanceof Error ? err.message : 'Unknown write error';
+    lastPersistError = detail;
+    storageWritable = false;
     console.error('Failed to persist auth store:', err);
+    return { ok: false, error: detail };
+  }
+}
+
+function assertAuthStoreSaved(store: AuthStore): void {
+  const saved = saveAuthStore(store);
+  if (!saved.ok) {
+    throw createPersistError(
+      'Unable to save authentication changes to server storage. Check storage write permissions.'
+    );
   }
 }
 
@@ -810,8 +877,25 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     );
   }
 
+  let stateRev = 0;
   const app = express();
   app.use(express.json({ limit: '25mb' }));
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/')) {
+      const origJson = res.json.bind(res);
+      res.json = ((body: unknown) => {
+        if (!res.headersSent) {
+          res.setHeader('x-bnas-state-rev', String(stateRev));
+          res.setHeader(
+            'x-bnas-storage-mode',
+            IS_VERCEL ? 'ephemeral-tmp' : 'local-file'
+          );
+        }
+        return origJson(body);
+      }) as typeof res.json;
+    }
+    next();
+  });
 
   const server = enableSockets ? http.createServer(app) : null;
   const wss = server ? new WebSocketServer({ server, path: '/ws' }) : null;
@@ -830,13 +914,20 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
   }
 
   function broadcastState(eventLabel?: string, actor?: string) {
-    saveDatabase(db);
+    const saved = saveDatabase(db);
+    if (!saved.ok) {
+      throw createPersistError(
+        'Unable to save data to server storage. Check storage write permissions and try again.'
+      );
+    }
+    stateRev += 1;
     if (!wss) return;
     const payload = JSON.stringify({
       type: 'state:updated',
       state: db,
       eventLabel,
       actor,
+      stateRev,
       timestamp: new Date().toISOString(),
     });
     for (const client of wss.clients) {
@@ -894,6 +985,8 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({
       status: 'ok',
+      storageWritable: checkStorageWritable(),
+      storageMode: IS_VERCEL ? 'ephemeral-tmp' : 'local-file',
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
@@ -1153,7 +1246,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         usedRecoveryCode = true;
         hashes.splice(matchIdx, 1);
         cfg.recoveryCodeHashes = hashes;
-        saveAuthStore(authStore);
+        assertAuthStoreSaved(authStore);
       }
     }
 
@@ -1277,7 +1370,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       recoveryCodeHashes,
       enabledAt: new Date().toISOString(),
     };
-    saveAuthStore(authStore);
+    assertAuthStoreSaved(authStore);
 
     const matchedUser = (db.masters.users || []).find(
       (u) =>
@@ -1352,7 +1445,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     }
 
     delete authStore.twoFactorByUser[key];
-    saveAuthStore(authStore);
+    assertAuthStoreSaved(authStore);
     if (matchedUser) {
       matchedUser.twoFactorEnabled = false;
       broadcastState(`2FA disabled for ${matchedUser.name}`, matchedUser.name);
@@ -1386,7 +1479,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     if (user.email) {
       delete authStore.twoFactorByUser[user.email.trim().toLowerCase()];
     }
-    saveAuthStore(authStore);
+    assertAuthStoreSaved(authStore);
     user.twoFactorEnabled = false;
     broadcastState(`Super Admin reset 2FA for ${user.name}`, 'Super Admin');
     return res.json({ ok: true, userId: user.userId });
@@ -1465,7 +1558,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     if (user.email) {
       authStore.passwordHashes[user.email.trim().toLowerCase()] = hashed;
     }
-    saveAuthStore(authStore);
+    assertAuthStoreSaved(authStore);
     return res.json({ ok: true, userId: user.userId });
   });
 
@@ -1954,7 +2047,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         if (initialPassword) {
           const authStore = loadAuthStore();
           authStore.passwordHashes[userEmail.toLowerCase()] = hashPassword(initialPassword);
-          saveAuthStore(authStore);
+          assertAuthStoreSaved(authStore);
         }
         break;
       }
@@ -2011,7 +2104,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       delete authStore.passwordHashes[k];
       delete authStore.twoFactorByUser[k];
     }
-    saveAuthStore(authStore);
+    assertAuthStoreSaved(authStore);
     broadcastState(`Deleted user account ${removed.userId}`, 'Super Admin');
     return res.json({ ok: true, masters: db.masters });
   });
@@ -2125,7 +2218,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     for (const key of Object.keys(db) as (keyof AppDatabaseState)[]) {
       (db as unknown as Record<string, unknown>)[key] = freshDb[key];
     }
-    saveAuthStore({ passwordHashes: {}, twoFactorByUser: {} });
+    assertAuthStoreSaved({ passwordHashes: {}, twoFactorByUser: {} });
     broadcastState('Reset all users and data to fresh empty state', 'Super Admin');
     return res.json({ ok: true, state: db });
   });
@@ -8652,6 +8745,36 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     broadcastState(`Deleted Director Calculation Sheet ${removed.sheetNo}`, actor);
     return res.json({ deleted: true });
   });
+
+  app.use(
+    (
+      err: Error & { statusCode?: number; status?: number; type?: string },
+      req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (res.headersSent) {
+        return next(err);
+      }
+      if (req.path.startsWith('/api/')) {
+        const status =
+          typeof err.statusCode === 'number'
+            ? err.statusCode
+            : typeof err.status === 'number'
+            ? err.status
+            : 500;
+        const message =
+          err.type === 'entity.too.large'
+            ? 'Upload is too large to save (limit 25 MB). Please compress large photos and try again.'
+            : err.type === 'entity.parse.failed'
+            ? 'Invalid request format sent to server.'
+            : err.message || 'Failed to save data on the server.';
+        console.error(`API error on ${req.method} ${req.path}:`, err.message);
+        return res.status(status).json({ error: message });
+      }
+      return next(err);
+    }
+  );
 
   return { app, server, wss, db, saveDatabase };
 }

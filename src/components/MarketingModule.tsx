@@ -379,62 +379,70 @@ export const MarketingModule: React.FC = () => {
 
     if (editingBookingId) {
       requestSuperAdmin(async (auth) => {
-        await apiRequest(
-          `/api/bookings/${editingBookingId}`,
-          'PUT',
-          {
-            modifiedDate: modifyDate,
-            modifiedBy: currentUser.name,
-            booking: {
-              clientId,
-              clientName: client?.name || '',
-              campaignId,
-              campaignName: campaign?.name || '',
-              lineItems,
-              applyGst18,
-              subtotal,
-              gstAmount,
-              totalAmount,
-              status: confirmImmediately ? 'Confirmed' : 'Draft',
-              billingMode,
-              billingAdviceNotes,
-              remarks,
+        try {
+          await apiRequest(
+            `/api/bookings/${editingBookingId}`,
+            'PUT',
+            {
+              modifiedDate: modifyDate,
+              modifiedBy: currentUser.name,
+              booking: {
+                clientId,
+                clientName: client?.name || '',
+                campaignId,
+                campaignName: campaign?.name || '',
+                lineItems,
+                applyGst18,
+                subtotal,
+                gstAmount,
+                totalAmount,
+                status: confirmImmediately ? 'Confirmed' : 'Draft',
+                billingMode,
+                billingAdviceNotes,
+                remarks,
+              },
             },
-          },
-          auth
-        );
-        setEditingBookingId(null);
-        setLineItems([]);
-        setNotice(`Modified ${sourceType} saved with Super Admin authorisation (${modifyDate}).`);
+            auth
+          );
+          setEditingBookingId(null);
+          setLineItems([]);
+          setNotice(`Modified ${sourceType} saved with Super Admin authorisation (${modifyDate}).`);
+        } catch (err) {
+          setNotice(err instanceof Error ? err.message : `Failed to update ${sourceType}.`);
+        }
       });
       return;
     }
 
-    const res = await apiRequest<BookingRecord>('/api/bookings', 'POST', {
-      sourceType,
-      clientId,
-      clientName: client?.name || '',
-      campaignId,
-      campaignName: campaign?.name || '',
-      lineItems,
-      applyGst18,
-      subtotal,
-      gstAmount,
-      totalAmount,
-      status: confirmImmediately ? 'Confirmed' : 'Draft',
-      billingMode,
-      billingAdviceNotes,
-      remarks,
-      createdBy: currentUser.name,
-    });
-    setLineItems([]);
-    setRemarks('');
-    setBillingAdviceNotes('');
-    setNotice(
-      confirmImmediately
-        ? `${res.bookingNo} finalised & pushed to Operations Booking Confirmation and Finance Billing Advice.`
-        : `${res.bookingNo} saved as Draft.`
-    );
+    try {
+      const res = await apiRequest<BookingRecord>('/api/bookings', 'POST', {
+        sourceType,
+        clientId,
+        clientName: client?.name || '',
+        campaignId,
+        campaignName: campaign?.name || '',
+        lineItems,
+        applyGst18,
+        subtotal,
+        gstAmount,
+        totalAmount,
+        status: confirmImmediately ? 'Confirmed' : 'Draft',
+        billingMode,
+        billingAdviceNotes,
+        remarks,
+        createdBy: currentUser.name,
+      });
+      setLineItems([]);
+      setRemarks('');
+      setBillingAdviceNotes('');
+      setNotice(
+        confirmImmediately
+          ? `${res.bookingNo} finalised & pushed to Operations Booking Confirmation and Finance Billing Advice.`
+          : `${res.bookingNo} saved as Draft.`
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : `Failed to save ${sourceType}.`);
+    }
   };
 
   const handleLoadForSuperAdminModify = (b: BookingRecord) => {
@@ -537,36 +545,40 @@ export const MarketingModule: React.FC = () => {
         combinedSqFt > 0 ? Math.round((combinedAmount / combinedSqFt) * 100) / 100 : rate;
 
       const isWorkOrder = poDocType === 'Work Order';
-      const po = await apiRequest('/api/purchase-orders', 'POST', {
-        department: 'Marketing',
-        poCategory,
-        documentType: poDocType,
-        vendorOrWorkerName: poVendor,
-        siteId: effectiveItems[0].siteId,
-        siteCode: siteCodeSummary,
-        items: effectiveItems,
-        linkedBookingNos: poLinkedBookingNos.length > 0 ? poLinkedBookingNos : undefined,
-        linkedLineItemIds:
-          poLinkedLineItemIds.length > 0 ? poLinkedLineItemIds : undefined,
-        campaignName: poCampaign,
-        totalSqFt: combinedSqFt,
-        rate: avgRate,
-        amount: combinedAmount,
-        description:
-          poDesc ||
-          `Flex Printing ${isWorkOrder ? 'Work Order' : 'PO'} for ${effectiveItems.length} site(s): ${siteCodeSummary}${
-            poLinkedBookingNos.length > 0 ? ` (${poLinkedBookingNos.join(', ')})` : ''
-          }`,
-        createdBy: currentUser.name,
-      });
-      setPoVendor('');
-      setPoDesc('');
-      setPoLineItems([]);
-      setPoLinkedLineItemIds([]);
-      setPoLinkedBookingNos([]);
-      setNotice(
-        `${isWorkOrder ? 'Work Order' : 'Purchase Order'} ${(po as { poNumber: string }).poNumber} created for ${effectiveItems.length} site(s) & ready for PDF download.`
-      );
+      try {
+        const po = await apiRequest('/api/purchase-orders', 'POST', {
+          department: 'Marketing',
+          poCategory,
+          documentType: poDocType,
+          vendorOrWorkerName: poVendor,
+          siteId: effectiveItems[0].siteId,
+          siteCode: siteCodeSummary,
+          items: effectiveItems,
+          linkedBookingNos: poLinkedBookingNos.length > 0 ? poLinkedBookingNos : undefined,
+          linkedLineItemIds:
+            poLinkedLineItemIds.length > 0 ? poLinkedLineItemIds : undefined,
+          campaignName: poCampaign,
+          totalSqFt: combinedSqFt,
+          rate: avgRate,
+          amount: combinedAmount,
+          description:
+            poDesc ||
+            `Flex Printing ${isWorkOrder ? 'Work Order' : 'PO'} for ${effectiveItems.length} site(s): ${siteCodeSummary}${
+              poLinkedBookingNos.length > 0 ? ` (${poLinkedBookingNos.join(', ')})` : ''
+            }`,
+          createdBy: currentUser.name,
+        });
+        setPoVendor('');
+        setPoDesc('');
+        setPoLineItems([]);
+        setPoLinkedLineItemIds([]);
+        setPoLinkedBookingNos([]);
+        setNotice(
+          `${isWorkOrder ? 'Work Order' : 'Purchase Order'} ${(po as { poNumber: string }).poNumber} created for ${effectiveItems.length} site(s) & ready for PDF download.`
+        );
+      } catch (err) {
+        setNotice(err instanceof Error ? err.message : 'Failed to create Purchase Order.');
+      }
       return;
     }
 
@@ -578,26 +590,30 @@ export const MarketingModule: React.FC = () => {
         ? Math.round((sqFt * rate * days) / 30)
         : Math.round(sqFt * rate);
 
-    const po = await apiRequest('/api/purchase-orders', 'POST', {
-      department: 'Marketing',
-      poCategory,
-      vendorOrWorkerName: poVendor,
-      siteId: site?.id,
-      siteCode: site?.code,
-      campaignName: poCampaign,
-      periodFrom: poCategory === 'Hired Inventory' ? poFrom : undefined,
-      periodTo: poCategory === 'Hired Inventory' ? poTo : undefined,
-      totalSqFt: sqFt,
-      rate,
-      amount,
-      description: poDesc || `${poCategory} PO for ${site?.code || ''}`,
-      createdBy: currentUser.name,
-    });
-    if (poCategory !== 'Hired Inventory') {
-      setPoVendor('');
+    try {
+      const po = await apiRequest('/api/purchase-orders', 'POST', {
+        department: 'Marketing',
+        poCategory,
+        vendorOrWorkerName: poVendor,
+        siteId: site?.id,
+        siteCode: site?.code,
+        campaignName: poCampaign,
+        periodFrom: poCategory === 'Hired Inventory' ? poFrom : undefined,
+        periodTo: poCategory === 'Hired Inventory' ? poTo : undefined,
+        totalSqFt: sqFt,
+        rate,
+        amount,
+        description: poDesc || `${poCategory} PO for ${site?.code || ''}`,
+        createdBy: currentUser.name,
+      });
+      if (poCategory !== 'Hired Inventory') {
+        setPoVendor('');
+      }
+      setPoDesc('');
+      setNotice(`Purchase Order ${(po as { poNumber: string }).poNumber} created & ready for PDF download.`);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Failed to create Purchase Order.');
     }
-    setPoDesc('');
-    setNotice(`Purchase Order ${(po as { poNumber: string }).poNumber} created & ready for PDF download.`);
   };
 
   return (

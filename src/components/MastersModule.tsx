@@ -105,7 +105,13 @@ export const MastersModule: React.FC = () => {
       />
 
       {notice && (
-        <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-900">
+        <div
+          className={`flex items-center justify-between rounded-lg border px-4 py-2.5 text-xs font-medium ${
+            /^(failed|unable|error|add and select)/i.test(notice)
+              ? 'border-red-200 bg-red-50 text-red-900'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+          }`}
+        >
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="font-bold">
             Dismiss
@@ -341,10 +347,15 @@ export const MastersModule: React.FC = () => {
               type="button"
               onClick={async () => {
                 if (!newRevHead.trim()) return;
-                await apiRequest('/api/masters/revenueHeads', 'POST', {
-                  name: newRevHead.trim(),
-                });
-                setNewRevHead('');
+                try {
+                  await apiRequest('/api/masters/revenueHeads', 'POST', {
+                    name: newRevHead.trim(),
+                  });
+                  setNewRevHead('');
+                  setNotice('Service revenue head added.');
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'Failed to add revenue head.');
+                }
               }}
               className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
             >
@@ -373,10 +384,15 @@ export const MastersModule: React.FC = () => {
               type="button"
               onClick={async () => {
                 if (!newOwnership.trim()) return;
-                await apiRequest('/api/masters/ownerships', 'POST', {
-                  name: newOwnership.trim().toUpperCase(),
-                });
-                setNewOwnership('');
+                try {
+                  await apiRequest('/api/masters/ownerships', 'POST', {
+                    name: newOwnership.trim().toUpperCase(),
+                  });
+                  setNewOwnership('');
+                  setNotice('Ownership type added.');
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'Failed to add ownership type.');
+                }
               }}
               className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
             >
@@ -412,10 +428,15 @@ export const MastersModule: React.FC = () => {
               type="button"
               onClick={async () => {
                 if (!newMediaType.trim()) return;
-                await apiRequest('/api/masters/mediaTypes', 'POST', {
-                  name: newMediaType.trim(),
-                });
-                setNewMediaType('');
+                try {
+                  await apiRequest('/api/masters/mediaTypes', 'POST', {
+                    name: newMediaType.trim(),
+                  });
+                  setNewMediaType('');
+                  setNotice('Media type added.');
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'Failed to add media type.');
+                }
               }}
               className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
             >
@@ -444,10 +465,15 @@ export const MastersModule: React.FC = () => {
               type="button"
               onClick={async () => {
                 if (!newExpenseHead.trim()) return;
-                await apiRequest('/api/masters/expenseHeads', 'POST', {
-                  name: newExpenseHead.trim(),
-                });
-                setNewExpenseHead('');
+                try {
+                  await apiRequest('/api/masters/expenseHeads', 'POST', {
+                    name: newExpenseHead.trim(),
+                  });
+                  setNewExpenseHead('');
+                  setNotice('Expense head added.');
+                } catch (err) {
+                  setNotice(err instanceof Error ? err.message : 'Failed to add expense head.');
+                }
               }}
               className="rounded bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
             >
@@ -773,10 +799,15 @@ export const MastersModule: React.FC = () => {
                 type="button"
                 onClick={async () => {
                   if (!newStateName.trim()) return;
-                  await apiRequest('/api/masters/states', 'POST', {
-                    name: newStateName.trim(),
-                  });
-                  setNewStateName('');
+                  try {
+                    await apiRequest('/api/masters/states', 'POST', {
+                      name: newStateName.trim(),
+                    });
+                    setNewStateName('');
+                    setNotice('State added to Master Registry.');
+                  } catch (err) {
+                    setNotice(err instanceof Error ? err.message : 'Failed to add state.');
+                  }
                 }}
                 className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white"
               >
@@ -805,11 +836,21 @@ export const MastersModule: React.FC = () => {
                 type="button"
                 onClick={async () => {
                   if (!newZoneName.trim()) return;
-                  await apiRequest('/api/masters/zones', 'POST', {
-                    state: zoneState,
-                    zone: newZoneName.trim(),
-                  });
-                  setNewZoneName('');
+                  const targetState = zoneState || db.masters.states[0] || '';
+                  if (!targetState) {
+                    setNotice('Add and select a State first before adding a zone.');
+                    return;
+                  }
+                  try {
+                    await apiRequest('/api/masters/zones', 'POST', {
+                      state: targetState,
+                      zone: newZoneName.trim(),
+                    });
+                    setNewZoneName('');
+                    setNotice('Zone added to Master Registry.');
+                  } catch (err) {
+                    setNotice(err instanceof Error ? err.message : 'Failed to add zone.');
+                  }
                 }}
                 className="rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white"
               >
@@ -842,11 +883,15 @@ export const MastersModule: React.FC = () => {
             onSubmit={async (e) => {
               e.preventDefault();
               if (!newInactiveReason.trim()) return;
-              await apiRequest('/api/masters/inactiveReasons', 'POST', {
-                name: newInactiveReason.trim(),
-              });
-              setNewInactiveReason('');
-              setNotice('Reason for Inactive added to Master Registry.');
+              try {
+                await apiRequest('/api/masters/inactiveReasons', 'POST', {
+                  name: newInactiveReason.trim(),
+                });
+                setNewInactiveReason('');
+                setNotice('Reason for Inactive added to Master Registry.');
+              } catch (err) {
+                setNotice(err instanceof Error ? err.message : 'Failed to add inactive reason.');
+              }
             }}
             className="flex gap-2"
           >
@@ -908,11 +953,15 @@ export const MastersModule: React.FC = () => {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!newVoucherExpenseHead.trim()) return;
-            await apiRequest('/api/masters/voucherExpenseHeads', 'POST', {
-              name: newVoucherExpenseHead.trim(),
-            });
-            setNewVoucherExpenseHead('');
-            setNotice('Expenses Head (Used for Voucher) added to Master Registry.');
+            try {
+              await apiRequest('/api/masters/voucherExpenseHeads', 'POST', {
+                name: newVoucherExpenseHead.trim(),
+              });
+              setNewVoucherExpenseHead('');
+              setNotice('Expenses Head (Used for Voucher) added to Master Registry.');
+            } catch (err) {
+              setNotice(err instanceof Error ? err.message : 'Failed to add voucher expense head.');
+            }
           }}
           className="flex flex-wrap gap-2"
         >
@@ -951,10 +1000,16 @@ export const MastersModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={async () => {
-                    await apiRequest('/api/masters/voucherExpenseHeads', 'DELETE', {
-                      name: head,
-                    });
-                    setNotice(`Removed "${head}" from Voucher Expenses Head Master.`);
+                    try {
+                      await apiRequest('/api/masters/voucherExpenseHeads', 'DELETE', {
+                        name: head,
+                      });
+                      setNotice(`Removed "${head}" from Voucher Expenses Head Master.`);
+                    } catch (err) {
+                      setNotice(
+                        err instanceof Error ? err.message : 'Failed to remove voucher expense head.'
+                      );
+                    }
                   }}
                   title="Remove from Master"
                   className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50 shrink-0"
@@ -987,11 +1042,15 @@ export const MastersModule: React.FC = () => {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!newPoPurpose.trim()) return;
-            await apiRequest('/api/masters/poPurposes', 'POST', {
-              name: newPoPurpose.trim(),
-            });
-            setNewPoPurpose('');
-            setNotice('PO / WO Purpose added to Master Registry.');
+            try {
+              await apiRequest('/api/masters/poPurposes', 'POST', {
+                name: newPoPurpose.trim(),
+              });
+              setNewPoPurpose('');
+              setNotice('PO / WO Purpose added to Master Registry.');
+            } catch (err) {
+              setNotice(err instanceof Error ? err.message : 'Failed to add PO purpose.');
+            }
           }}
           className="flex flex-wrap gap-2"
         >
@@ -1030,10 +1089,14 @@ export const MastersModule: React.FC = () => {
                 <button
                   type="button"
                   onClick={async () => {
-                    await apiRequest('/api/masters/poPurposes', 'DELETE', {
-                      name: purpose,
-                    });
-                    setNotice(`Removed "${purpose}" from PO / WO Purpose Master.`);
+                    try {
+                      await apiRequest('/api/masters/poPurposes', 'DELETE', {
+                        name: purpose,
+                      });
+                      setNotice(`Removed "${purpose}" from PO / WO Purpose Master.`);
+                    } catch (err) {
+                      setNotice(err instanceof Error ? err.message : 'Failed to remove PO purpose.');
+                    }
                   }}
                   title="Remove from Master"
                   className="rounded border border-red-200 p-1 text-red-600 hover:bg-red-50 shrink-0"
@@ -1055,19 +1118,23 @@ export const MastersModule: React.FC = () => {
           <form
             onSubmit={async (e) => {
               e.preventDefault();
-              await apiRequest('/api/masters/workers', 'POST', {
-                name: wrkName,
-                mobileNo: wrkMobile,
-                address: wrkAddress,
-                panNo: wrkPan,
-                gstNo: wrkGst,
-              });
-              setWrkName('');
-              setWrkMobile('');
-              setWrkAddress('');
-              setWrkPan('');
-              setWrkGst('');
-              setNotice('Worker added to Master.');
+              try {
+                await apiRequest('/api/masters/workers', 'POST', {
+                  name: wrkName,
+                  mobileNo: wrkMobile,
+                  address: wrkAddress,
+                  panNo: wrkPan,
+                  gstNo: wrkGst,
+                });
+                setWrkName('');
+                setWrkMobile('');
+                setWrkAddress('');
+                setWrkPan('');
+                setWrkGst('');
+                setNotice('Worker added to Master.');
+              } catch (err) {
+                setNotice(err instanceof Error ? err.message : 'Failed to add worker.');
+              }
             }}
             className="grid grid-cols-2 gap-2.5"
           >
@@ -1327,11 +1394,17 @@ export const MastersModule: React.FC = () => {
                           <button
                             type="button"
                             onClick={async () => {
-                              await apiRequest('/api/auth/verify-user-email', 'POST', {
-                                userId: u.id,
-                                code: verifyCodes[u.id] || u.confirmationCode,
-                              });
-                              setNotice(`Email verified for ${u.name}.`);
+                              try {
+                                await apiRequest('/api/auth/verify-user-email', 'POST', {
+                                  userId: u.id,
+                                  code: verifyCodes[u.id] || u.confirmationCode,
+                                });
+                                setNotice(`Email verified for ${u.name}.`);
+                              } catch (err) {
+                                setNotice(
+                                  err instanceof Error ? err.message : 'Failed to verify user email.'
+                                );
+                              }
                             }}
                             className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
                           >

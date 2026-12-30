@@ -118,29 +118,48 @@ const WorkspaceShell: React.FC = () => {
         </div>
       </div>
 
-      {/* Real-time WebSocket Activity Toasts */}
+      {/* Real-time WebSocket Activity & Error Toasts */}
       {toasts.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-40 flex w-80 flex-col gap-2 print:hidden">
-          {toasts.map((t) => (
-            <div
-              key={t.id}
-              className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-lg"
-            >
-              <div>
-                <p className="font-semibold text-slate-900">{t.text}</p>
-                {t.actor && (
-                  <p className="mt-0.5 text-[11px] text-slate-500">By {t.actor}</p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => dismissToast(t.id)}
-                className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        <div className="fixed bottom-4 right-4 z-[60] flex w-80 flex-col gap-2 print:hidden">
+          {toasts.map((t) => {
+            const isError = t.tone === 'error';
+            return (
+              <div
+                key={t.id}
+                className={`flex items-start justify-between gap-2 rounded-xl border px-4 py-3 text-xs shadow-lg ${
+                  isError
+                    ? 'border-red-300 bg-red-50 text-red-900'
+                    : 'border-slate-200 bg-white text-slate-900'
+                }`}
               >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
+                <div>
+                  <p className={`font-semibold ${isError ? 'text-red-900' : 'text-slate-900'}`}>
+                    {t.text}
+                  </p>
+                  {t.actor && (
+                    <p
+                      className={`mt-0.5 text-[11px] ${
+                        isError ? 'text-red-700' : 'text-slate-500'
+                      }`}
+                    >
+                      {isError ? t.actor : `By ${t.actor}`}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(t.id)}
+                  className={`rounded p-0.5 ${
+                    isError
+                      ? 'text-red-500 hover:bg-red-100 hover:text-red-800'
+                      : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+                  }`}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 

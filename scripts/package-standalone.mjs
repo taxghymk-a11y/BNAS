@@ -122,6 +122,7 @@ COPY server.mjs ./server.mjs
 COPY dist ./dist
 COPY src ./src
 COPY data ./data
+RUN chown -R node:node /app/data
 COPY .env.example ./.env.example
 
 EXPOSE 3000
