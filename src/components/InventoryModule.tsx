@@ -3,12 +3,14 @@ import {
   Download,
   Eye,
   FileSpreadsheet,
+  Image as ImageIcon,
   Lock,
   Map as MapIcon,
   Pencil,
   Plus,
   Save,
   Search,
+  ShieldCheck,
   Table as TableIcon,
   Trash2,
   Upload,
@@ -41,6 +43,22 @@ const PHOTO_LABELS: { key: keyof SitePhotos; label: string }[] = [
   { key: 'normalLongView', label: '4. Normal Photo Long View' },
   { key: 'paperDatedPhoto', label: '5. Paper Dated Photo' },
 ];
+
+const EMPTY_SITE_PHOTOS: SitePhotos = {
+  gpsShortView: '',
+  gpsLongView: '',
+  normalShortView: '',
+  normalLongView: '',
+  paperDatedPhoto: '',
+};
+
+const DATE_ISO_RE = /^(19|20)\d{2}-\d{2}-\d{2}$/;
+
+function formatPhotoDateDdMmYyyy(iso?: string): string {
+  if (!iso || !DATE_ISO_RE.test(iso)) return '';
+  const [y, m, d] = iso.split('-');
+  return `${d}-${m}-${y}`;
+}
 
 export const InventoryModule: React.FC = () => {
   const { db, mapsApiKey, requestSuperAdmin, apiRequest, navigateTo } = useApp();
@@ -100,13 +118,16 @@ export const InventoryModule: React.FC = () => {
   const [formLat, setFormLat] = useState('26.1542');
   const [formLng, setFormLng] = useState('91.7712');
   const [formRate, setFormRate] = useState('0');
-  const [formPhotos, setFormPhotos] = useState<SitePhotos>({
-    gpsShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    gpsLongView: '/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg',
-    normalShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    normalLongView: '/src/assets/images/unipole_highway_assam_1794554810064.jpg',
-    paperDatedPhoto: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-  });
+  const [formPhotos, setFormPhotos] = useState<SitePhotos>({ ...EMPTY_SITE_PHOTOS });
+  const [formPhotoDates, setFormPhotoDates] = useState<
+    Partial<Record<keyof SitePhotos, string>>
+  >({});
+  const [formPhotoDateFrozen, setFormPhotoDateFrozen] = useState<
+    Partial<Record<keyof SitePhotos, boolean>>
+  >({});
+  const [formPhotoDateAdminUnlocked, setFormPhotoDateAdminUnlocked] = useState<
+    Partial<Record<keyof SitePhotos, boolean>>
+  >({});
 
   // KPIs per PDF Page 1 & 2
   const metrics = useMemo(() => {
@@ -259,13 +280,10 @@ export const InventoryModule: React.FC = () => {
     setFormLat('26.1542');
     setFormLng('91.7712');
     setFormRate('0');
-    setFormPhotos({
-      gpsShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-      gpsLongView: '/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg',
-      normalShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-      normalLongView: '/src/assets/images/unipole_highway_assam_1794554810064.jpg',
-      paperDatedPhoto: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    });
+    setFormPhotos({ ...EMPTY_SITE_PHOTOS });
+    setFormPhotoDates({});
+    setFormPhotoDateFrozen({});
+    setFormPhotoDateAdminUnlocked({});
   };
 
   const handleOpenAddModal = () => {
@@ -304,7 +322,16 @@ export const InventoryModule: React.FC = () => {
       setFormLat(String(site.lat));
       setFormLng(String(site.lng));
       setFormRate(String(site.defaultRatePerSqFt));
-      setFormPhotos({ ...site.photos });
+      setFormPhotos({
+        gpsShortView: resolveSiteImage(site.photos?.gpsShortView),
+        gpsLongView: resolveSiteImage(site.photos?.gpsLongView),
+        normalShortView: resolveSiteImage(site.photos?.normalShortView),
+        normalLongView: resolveSiteImage(site.photos?.normalLongView),
+        paperDatedPhoto: resolveSiteImage(site.photos?.paperDatedPhoto),
+      });
+      setFormPhotoDates({ ...(site.photoDates || {}) });
+      setFormPhotoDateFrozen({ ...(site.photoDateFrozen || {}) });
+      setFormPhotoDateAdminUnlocked({});
       setInspectSite(null);
       setErrorMsg(null);
       setShowAddModal(true);
@@ -379,6 +406,8 @@ export const InventoryModule: React.FC = () => {
           lng: Number(formLng),
           defaultRatePerSqFt: Number(formRate) || 0,
           photos: formPhotos,
+          photoDates: formPhotoDates,
+          photoDateFrozen: formPhotoDateFrozen,
         };
 
         if (editingSiteId) {
@@ -1488,38 +1517,191 @@ export const InventoryModule: React.FC = () => {
               </div>
 
               <div className="border-t border-slate-200 pt-4">
-                <p className="mb-2.5 text-xs font-semibold text-slate-800">
-                  Add Photo (5 Required Site Photo Options)
-                </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
-                  {PHOTO_LABELS.map((p) => (
-                    <div
-                      key={p.key}
-                      className="rounded-lg border border-slate-200 p-2 text-center"
-                    >
-                      <img
-                        src={resolveSiteImage(formPhotos[p.key])}
-                        alt={p.label}
-                        referrerPolicy="no-referrer"
-                        className="mb-1.5 h-16 w-full rounded object-cover"
-                      />
-                      <p className="text-[11px] font-medium text-slate-700 truncate">
-                        {p.label}
-                      </p>
-                      <label className="mt-1 inline-block cursor-pointer text-[11px] font-semibold text-blue-700 hover:underline">
-                        Upload File
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            if (f) handlePhotoUpload(p.key, f);
-                          }}
-                        />
-                      </label>
-                    </div>
-                  ))}
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-slate-800">
+                    Site Photos (5 Options) — Upload Photo with Date &amp; Freeze
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const readyKeys = PHOTO_LABELS.filter(
+                        (p) =>
+                          !formPhotoDateFrozen[p.key] &&
+                          DATE_ISO_RE.test(formPhotoDates[p.key] || '')
+                      );
+                      if (readyKeys.length === 0) {
+                        setErrorMsg(
+                          'Enter a Photo Date on at least one unfrozen photo slot before freezing all.'
+                        );
+                        return;
+                      }
+                      setErrorMsg(null);
+                      setFormPhotoDateFrozen((prev) => {
+                        const next = { ...prev };
+                        for (const p of readyKeys) next[p.key] = true;
+                        return next;
+                      });
+                      setFormPhotoDateAdminUnlocked((prev) => {
+                        const next = { ...prev };
+                        for (const p of readyKeys) next[p.key] = false;
+                        return next;
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                  >
+                    <Lock className="h-3 w-3" />
+                    Freeze All With Date
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
+                  {PHOTO_LABELS.map((p) => {
+                    const imgSrc = resolveSiteImage(formPhotos[p.key]);
+                    const dateVal = formPhotoDates[p.key] || '';
+                    const isFrozen = Boolean(formPhotoDateFrozen[p.key]);
+                    const isAdminUnlocked = Boolean(formPhotoDateAdminUnlocked[p.key]);
+                    const hasValidDate = DATE_ISO_RE.test(dateVal);
+                    return (
+                      <div
+                        key={p.key}
+                        className="flex flex-col justify-between gap-2 rounded-lg border border-slate-200 bg-white p-2"
+                      >
+                        <div>
+                          {imgSrc ? (
+                            <div className="relative mb-1.5">
+                              <img
+                                src={imgSrc}
+                                alt={p.label}
+                                referrerPolicy="no-referrer"
+                                className="h-20 w-full rounded object-cover border border-slate-200"
+                              />
+                              {!isFrozen && (
+                                <button
+                                  type="button"
+                                  title="Remove uploaded photo"
+                                  onClick={() =>
+                                    setFormPhotos((prev) => ({ ...prev, [p.key]: '' }))
+                                  }
+                                  className="absolute right-1 top-1 rounded-full bg-slate-900/75 p-0.5 text-white hover:bg-red-600"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="mb-1.5 flex h-20 w-full flex-col items-center justify-center gap-1 rounded border border-dashed border-slate-300 bg-slate-50 text-slate-400">
+                              <ImageIcon className="h-4 w-4" />
+                              <span className="text-[10px] font-medium">No photo</span>
+                            </div>
+                          )}
+
+                          <p
+                            className="text-[11px] font-medium text-slate-700 truncate text-center"
+                            title={p.label}
+                          >
+                            {p.label}
+                          </p>
+
+                          {!isFrozen && (
+                            <div className="mt-1 text-center">
+                              <label className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline">
+                                <Upload className="h-3 w-3" />
+                                {imgSrc ? 'Replace File' : 'Upload File'}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    e.target.value = '';
+                                    if (f) handlePhotoUpload(p.key, f);
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-1.5 space-y-1.5">
+                          {isFrozen ? (
+                            <div className="space-y-1.5 text-center">
+                              <span
+                                title="Photo & Date Frozen — Super Admin required to modify"
+                                className="inline-flex w-full items-center justify-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800"
+                              >
+                                <Lock className="h-2.5 w-2.5 shrink-0" />
+                                {hasValidDate ? formatPhotoDateDdMmYyyy(dateVal) : 'Frozen'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  requestSuperAdmin(() => {
+                                    setErrorMsg(null);
+                                    setFormPhotoDateFrozen((prev) => ({
+                                      ...prev,
+                                      [p.key]: false,
+                                    }));
+                                    setFormPhotoDateAdminUnlocked((prev) => ({
+                                      ...prev,
+                                      [p.key]: true,
+                                    }));
+                                  });
+                                }}
+                                className="inline-flex w-full items-center justify-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-100"
+                              >
+                                <ShieldCheck className="h-2.5 w-2.5 shrink-0" />
+                                Modify Admin
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="space-y-1">
+                              <label className="block text-[10px] font-semibold text-slate-600">
+                                {isAdminUnlocked ? 'Admin Edit Date' : 'Photo Date'}
+                              </label>
+                              <input
+                                type="date"
+                                aria-label={`${p.label} Photo Date`}
+                                value={dateVal}
+                                onChange={(e) => {
+                                  setErrorMsg(null);
+                                  const val = e.target.value;
+                                  setFormPhotoDates((prev) => ({
+                                    ...prev,
+                                    [p.key]: val,
+                                  }));
+                                }}
+                                className="w-full rounded border border-slate-200 px-1.5 py-1 font-mono text-[10px] text-slate-800 focus:border-blue-500 focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={!hasValidDate}
+                                title={
+                                  hasValidDate
+                                    ? 'Freeze photo & date'
+                                    : 'Enter a valid Photo Date to freeze'
+                                }
+                                onClick={() => {
+                                  if (!hasValidDate) return;
+                                  setErrorMsg(null);
+                                  setFormPhotoDateFrozen((prev) => ({
+                                    ...prev,
+                                    [p.key]: true,
+                                  }));
+                                  setFormPhotoDateAdminUnlocked((prev) => ({
+                                    ...prev,
+                                    [p.key]: false,
+                                  }));
+                                }}
+                                className="inline-flex w-full items-center justify-center gap-1 rounded bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                              >
+                                <Lock className="h-2.5 w-2.5 shrink-0" />
+                                {isAdminUnlocked ? 'Save & Freeze' : 'Freeze'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -1673,22 +1855,46 @@ export const InventoryModule: React.FC = () => {
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {PHOTO_LABELS.map((p) => (
-                <div
-                  key={p.key}
-                  className="overflow-hidden rounded-lg border border-slate-200 bg-white"
-                >
-                  <img
-                    src={resolveSiteImage(inspectSite.photos[p.key])}
-                    alt={p.label}
-                    referrerPolicy="no-referrer"
-                    className="h-44 w-full object-cover"
-                  />
-                  <div className="px-3 py-2 text-xs font-semibold text-slate-800">
-                    {p.label}
+              {PHOTO_LABELS.map((p) => {
+                const imgSrc = resolveSiteImage(inspectSite.photos?.[p.key]);
+                const dateVal = inspectSite.photoDates?.[p.key];
+                const isFrozen = Boolean(inspectSite.photoDateFrozen?.[p.key]);
+                return (
+                  <div
+                    key={p.key}
+                    className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+                  >
+                    {imgSrc ? (
+                      <img
+                        src={imgSrc}
+                        alt={p.label}
+                        referrerPolicy="no-referrer"
+                        className="h-44 w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-44 w-full flex-col items-center justify-center gap-1.5 bg-slate-50 text-slate-400">
+                        <ImageIcon className="h-7 w-7" />
+                        <span className="text-xs font-medium">No photo uploaded</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                      <span className="font-semibold text-slate-800 truncate">{p.label}</span>
+                      {(dateVal || isFrozen) && (
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                            isFrozen
+                              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          {isFrozen && <Lock className="h-2.5 w-2.5 shrink-0" />}
+                          {dateVal ? formatPhotoDateDdMmYyyy(dateVal) : 'Frozen'}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>

@@ -550,15 +550,17 @@
       "landlordId": "lan-1798641566630-c2h",
       "landlordName": "FREE LAND",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.949Z",
-      "updatedAt": "2026-12-30T14:39:26.949Z"
+      "updatedAt": "2026-12-30T14:39:26.949Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566947-xkfm",
@@ -582,15 +584,17 @@
       "landlordId": "lan-1798641566630-c2h",
       "landlordName": "FREE LAND",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.947Z",
-      "updatedAt": "2026-12-30T14:39:26.947Z"
+      "updatedAt": "2026-12-30T14:39:26.947Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566943-lrn4",
@@ -614,15 +618,17 @@
       "landlordId": "lan-1798641566633-l7g",
       "landlordName": "Biw Dkhar",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.943Z",
-      "updatedAt": "2026-12-30T14:39:26.943Z"
+      "updatedAt": "2026-12-30T14:39:26.943Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566940-qbxc",
@@ -646,15 +652,17 @@
       "landlordId": "lan-1798641566633-l7g",
       "landlordName": "Biw Dkhar",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.940Z",
-      "updatedAt": "2026-12-30T14:39:26.940Z"
+      "updatedAt": "2026-12-30T14:39:26.940Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566937-v05q",
@@ -678,15 +686,17 @@
       "landlordId": "lan-1798641566664-ljn",
       "landlordName": "Emil Dkhar",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.937Z",
-      "updatedAt": "2026-12-30T14:39:26.937Z"
+      "updatedAt": "2026-12-30T14:39:26.937Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566934-zz71",
@@ -710,15 +720,17 @@
       "landlordId": "lan-1798641566667-yby",
       "landlordName": "Wanpyntngen Iakai",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.934Z",
-      "updatedAt": "2026-12-30T14:39:26.934Z"
+      "updatedAt": "2026-12-30T14:39:26.934Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566932-siy6",
@@ -742,15 +754,17 @@
       "landlordId": "lan-1798641566670-y45",
       "landlordName": "Ram Chandar",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.932Z",
-      "updatedAt": "2026-12-30T14:39:26.932Z"
+      "updatedAt": "2026-12-30T14:39:26.932Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566930-9luh",
@@ -774,15 +788,17 @@
       "landlordId": "lan-1798641566674-n9s",
       "landlordName": "Queen Lyngdoh(Susanrai Lyngdoh)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.930Z",
-      "updatedAt": "2026-12-30T14:39:26.930Z"
+      "updatedAt": "2026-12-30T14:39:26.930Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566927-w13h",
@@ -806,15 +822,17 @@
       "landlordId": "lan-1798641566676-n0t",
       "landlordName": "Winter Lyngdoh",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.927Z",
-      "updatedAt": "2026-12-30T14:39:26.927Z"
+      "updatedAt": "2026-12-30T14:39:26.927Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566924-5ru2",
@@ -838,15 +856,17 @@
       "landlordId": "lan-1798641566678-i8t",
       "landlordName": "Gerald Max. N. Phawa",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.924Z",
-      "updatedAt": "2026-12-30T14:39:26.924Z"
+      "updatedAt": "2026-12-30T14:39:26.924Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566921-ddre",
@@ -870,15 +890,17 @@
       "landlordId": "lan-1798641566680-gp5",
       "landlordName": "Arthor Ryngksai",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.921Z",
-      "updatedAt": "2026-12-30T14:39:26.921Z"
+      "updatedAt": "2026-12-30T14:39:26.921Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566919-yebh",
@@ -902,15 +924,17 @@
       "landlordId": "lan-1798641566682-ks0",
       "landlordName": "MAWPHLANG LYNGDOH",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.919Z",
-      "updatedAt": "2026-12-30T14:39:26.919Z"
+      "updatedAt": "2026-12-30T14:39:26.919Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566916-5sco",
@@ -934,15 +958,17 @@
       "landlordId": "lan-1798641566685-xw3",
       "landlordName": "Rita Mary Kurbah",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.916Z",
-      "updatedAt": "2026-12-30T14:39:26.916Z"
+      "updatedAt": "2026-12-30T14:39:26.916Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566914-91fh",
@@ -966,15 +992,17 @@
       "landlordId": "lan-1798641566687-4ib",
       "landlordName": "R.K. Mawlong",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.914Z",
-      "updatedAt": "2026-12-30T14:39:26.914Z"
+      "updatedAt": "2026-12-30T14:39:26.914Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566912-2myb",
@@ -998,15 +1026,17 @@
       "landlordId": "lan-1798641566687-4ib",
       "landlordName": "R.K. Mawlong",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.912Z",
-      "updatedAt": "2026-12-30T14:39:26.912Z"
+      "updatedAt": "2026-12-30T14:39:26.912Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566910-rsfb",
@@ -1030,15 +1060,17 @@
       "landlordId": "lan-1798641566690-4i3",
       "landlordName": "Phildanet Pwahlong",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.910Z",
-      "updatedAt": "2026-12-30T14:39:26.910Z"
+      "updatedAt": "2026-12-30T14:39:26.910Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566908-26bp",
@@ -1062,15 +1094,17 @@
       "landlordId": "lan-1798641566692-zvt",
       "landlordName": "Philanon Mawnai",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.908Z",
-      "updatedAt": "2026-12-30T14:39:26.908Z"
+      "updatedAt": "2026-12-30T14:39:26.908Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566906-bh3x",
@@ -1094,15 +1128,17 @@
       "landlordId": "lan-1798641566695-xok",
       "landlordName": "Disimoris Nongdom",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.906Z",
-      "updatedAt": "2026-12-30T14:39:26.906Z"
+      "updatedAt": "2026-12-30T14:39:26.906Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566904-3hwb",
@@ -1126,15 +1162,17 @@
       "landlordId": "lan-1798641566698-ydd",
       "landlordName": "R.B. Nongsiej",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.904Z",
-      "updatedAt": "2026-12-30T14:39:26.904Z"
+      "updatedAt": "2026-12-30T14:39:26.904Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566901-p95g",
@@ -1158,15 +1196,17 @@
       "landlordId": "lan-1798641566700-99n",
       "landlordName": "Pretimi K Bani(Old Name Khrab Kbane)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.901Z",
-      "updatedAt": "2026-12-30T14:39:26.901Z"
+      "updatedAt": "2026-12-30T14:39:26.901Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566899-1t04",
@@ -1190,15 +1230,17 @@
       "landlordId": "lan-1798641566702-w11",
       "landlordName": "Lila Nongkhar",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.899Z",
-      "updatedAt": "2026-12-30T14:39:26.899Z"
+      "updatedAt": "2026-12-30T14:39:26.899Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566897-uqtt",
@@ -1222,15 +1264,17 @@
       "landlordId": "lan-1798641566705-ztl",
       "landlordName": "Puma Lapang (Lt. Sulung Lapang)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.897Z",
-      "updatedAt": "2026-12-30T14:39:26.897Z"
+      "updatedAt": "2026-12-30T14:39:26.897Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566895-od8q",
@@ -1254,15 +1298,17 @@
       "landlordId": "lan-1798641566708-eyb",
       "landlordName": "John Sylliang",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.895Z",
-      "updatedAt": "2026-12-30T14:39:26.895Z"
+      "updatedAt": "2026-12-30T14:39:26.895Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566893-z782",
@@ -1286,15 +1332,17 @@
       "landlordId": "lan-1798641566708-eyb",
       "landlordName": "John Sylliang",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.893Z",
-      "updatedAt": "2026-12-30T14:39:26.893Z"
+      "updatedAt": "2026-12-30T14:39:26.893Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566891-14av",
@@ -1318,15 +1366,17 @@
       "landlordId": "lan-1798641566710-i49",
       "landlordName": "Shakila L. Nongbri",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.891Z",
-      "updatedAt": "2026-12-30T14:39:26.891Z"
+      "updatedAt": "2026-12-30T14:39:26.891Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566889-4uak",
@@ -1350,15 +1400,17 @@
       "landlordId": "lan-1798641566712-dxq",
       "landlordName": "Phoida Nongram",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.889Z",
-      "updatedAt": "2026-12-30T14:39:26.889Z"
+      "updatedAt": "2026-12-30T14:39:26.889Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566887-ifdr",
@@ -1382,15 +1434,17 @@
       "landlordId": "lan-1798641566714-8tf",
       "landlordName": "Donboklang Kharphang",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.887Z",
-      "updatedAt": "2026-12-30T14:39:26.887Z"
+      "updatedAt": "2026-12-30T14:39:26.887Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566885-u4b7",
@@ -1414,15 +1468,17 @@
       "landlordId": "lan-1798641566717-6fu",
       "landlordName": "Xmas Tangsang",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.885Z",
-      "updatedAt": "2026-12-30T14:39:26.885Z"
+      "updatedAt": "2026-12-30T14:39:26.885Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566882-iwi5",
@@ -1446,15 +1502,17 @@
       "landlordId": "lan-1798641566719-hel",
       "landlordName": "WADBOR NONGKHLAW",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.882Z",
-      "updatedAt": "2026-12-30T14:39:26.882Z"
+      "updatedAt": "2026-12-30T14:39:26.882Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566880-k82w",
@@ -1478,15 +1536,17 @@
       "landlordId": "lan-1798641566721-id7",
       "landlordName": "Lucy Bina Tangsang",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.880Z",
-      "updatedAt": "2026-12-30T14:39:26.880Z"
+      "updatedAt": "2026-12-30T14:39:26.880Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566878-u4q7",
@@ -1510,15 +1570,17 @@
       "landlordId": "lan-1798641566721-id7",
       "landlordName": "Lucy Bina Tangsang",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.878Z",
-      "updatedAt": "2026-12-30T14:39:26.878Z"
+      "updatedAt": "2026-12-30T14:39:26.878Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566876-m72n",
@@ -1542,15 +1604,17 @@
       "landlordId": "lan-1798641566722-d9t",
       "landlordName": "Ibakordor Kharnaior",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.876Z",
-      "updatedAt": "2026-12-30T14:39:26.876Z"
+      "updatedAt": "2026-12-30T14:39:26.876Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566874-5jc8",
@@ -1574,15 +1638,17 @@
       "landlordId": "lan-1798641566724-o4u",
       "landlordName": "Martha Syngkli",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.874Z",
-      "updatedAt": "2026-12-30T14:39:26.874Z"
+      "updatedAt": "2026-12-30T14:39:26.874Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566873-rony",
@@ -1606,15 +1672,17 @@
       "landlordId": "lan-1798641566727-xld",
       "landlordName": "BILORIS NONGBRI (LIODA NONBRI)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.873Z",
-      "updatedAt": "2026-12-30T14:39:26.873Z"
+      "updatedAt": "2026-12-30T14:39:26.873Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566871-8j24",
@@ -1638,15 +1706,17 @@
       "landlordId": "lan-1798641566729-lzc",
       "landlordName": "Bina L. Mawlong and Derila Mawlong",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.871Z",
-      "updatedAt": "2026-12-30T14:39:26.871Z"
+      "updatedAt": "2026-12-30T14:39:26.871Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566869-ireu",
@@ -1670,15 +1740,17 @@
       "landlordId": "lan-1798641566731-uoi",
       "landlordName": "Overcome Thankhiew",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.869Z",
-      "updatedAt": "2026-12-30T14:39:26.869Z"
+      "updatedAt": "2026-12-30T14:39:26.869Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566867-u10f",
@@ -1702,15 +1774,17 @@
       "landlordId": "lan-1798641566731-uoi",
       "landlordName": "Overcome Thankhiew",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.867Z",
-      "updatedAt": "2026-12-30T14:39:26.867Z"
+      "updatedAt": "2026-12-30T14:39:26.867Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566863-0oi3",
@@ -1734,15 +1808,17 @@
       "landlordId": "lan-1798641566734-en5",
       "landlordName": "Bahulang Dhar",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.863Z",
-      "updatedAt": "2026-12-30T14:39:26.863Z"
+      "updatedAt": "2026-12-30T14:39:26.863Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566860-6wki",
@@ -1766,15 +1842,17 @@
       "landlordId": "lan-1798641566735-8dt",
       "landlordName": "Theris Rynjah",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.860Z",
-      "updatedAt": "2026-12-30T14:39:26.860Z"
+      "updatedAt": "2026-12-30T14:39:26.860Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566857-l3su",
@@ -1798,15 +1876,17 @@
       "landlordId": "lan-1798641566737-clu",
       "landlordName": "Swianlind Syiomlich",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.857Z",
-      "updatedAt": "2026-12-30T14:39:26.857Z"
+      "updatedAt": "2026-12-30T14:39:26.857Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566855-awgx",
@@ -1830,15 +1910,17 @@
       "landlordId": "lan-1798641566739-fce",
       "landlordName": "W.L. Shylla",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.855Z",
-      "updatedAt": "2026-12-30T14:39:26.855Z"
+      "updatedAt": "2026-12-30T14:39:26.855Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566853-nt4l",
@@ -1862,15 +1944,17 @@
       "landlordId": "lan-1798641566740-0n8",
       "landlordName": "Khring Shon Lynakhol",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.852Z",
-      "updatedAt": "2026-12-30T14:39:26.852Z"
+      "updatedAt": "2026-12-30T14:39:26.852Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566851-aqax",
@@ -1894,15 +1978,17 @@
       "landlordId": "lan-1798641566742-axd",
       "landlordName": "SAIHUNLANG PHANBUH",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.851Z",
-      "updatedAt": "2026-12-30T14:39:26.851Z"
+      "updatedAt": "2026-12-30T14:39:26.851Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566849-139i",
@@ -1926,15 +2012,17 @@
       "landlordId": "lan-1798641566744-gxr",
       "landlordName": "SAIHUNLANG PHANBUH (Lt. Jopsimon Phanbuh)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.849Z",
-      "updatedAt": "2026-12-30T14:39:26.849Z"
+      "updatedAt": "2026-12-30T14:39:26.849Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566846-viaw",
@@ -1958,15 +2046,17 @@
       "landlordId": "lan-1798641566744-gxr",
       "landlordName": "SAIHUNLANG PHANBUH (Lt. Jopsimon Phanbuh)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.846Z",
-      "updatedAt": "2026-12-30T14:39:26.846Z"
+      "updatedAt": "2026-12-30T14:39:26.846Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566844-ae6p",
@@ -1990,15 +2080,17 @@
       "landlordId": "lan-1798641566744-gxr",
       "landlordName": "SAIHUNLANG PHANBUH (Lt. Jopsimon Phanbuh)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.844Z",
-      "updatedAt": "2026-12-30T14:39:26.844Z"
+      "updatedAt": "2026-12-30T14:39:26.844Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566842-zwbl",
@@ -2022,15 +2114,17 @@
       "landlordId": "lan-1798641566746-wce",
       "landlordName": "Sylvana Mary Jyrwa",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.842Z",
-      "updatedAt": "2026-12-30T14:39:26.842Z"
+      "updatedAt": "2026-12-30T14:39:26.842Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566840-ae8o",
@@ -2054,15 +2148,17 @@
       "landlordId": "lan-1798641566630-c2h",
       "landlordName": "FREE LAND",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.840Z",
-      "updatedAt": "2026-12-30T14:39:26.840Z"
+      "updatedAt": "2026-12-30T14:39:26.840Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566838-uelc",
@@ -2086,15 +2182,17 @@
       "landlordId": "lan-1798641566748-9db",
       "landlordName": "Madhabdev Namghar Management Committee",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.838Z",
-      "updatedAt": "2026-12-30T14:39:26.838Z"
+      "updatedAt": "2026-12-30T14:39:26.838Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566835-tcg7",
@@ -2118,15 +2216,17 @@
       "landlordId": "lan-1798641566749-pl7",
       "landlordName": "Nathaneal Sohkhlet",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.835Z",
-      "updatedAt": "2026-12-30T14:39:26.835Z"
+      "updatedAt": "2026-12-30T14:39:26.835Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566833-hbde",
@@ -2150,15 +2250,17 @@
       "landlordId": "lan-1798641566749-pl7",
       "landlordName": "Nathaneal Sohkhlet",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.833Z",
-      "updatedAt": "2026-12-30T14:39:26.833Z"
+      "updatedAt": "2026-12-30T14:39:26.833Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566831-rk4k",
@@ -2182,15 +2284,17 @@
       "landlordId": "lan-1798641566751-pyu",
       "landlordName": "Lesley Khyriem and Bremley AB Lyngdoh",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.831Z",
-      "updatedAt": "2026-12-30T14:39:26.831Z"
+      "updatedAt": "2026-12-30T14:39:26.831Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566829-cc7q",
@@ -2214,15 +2318,17 @@
       "landlordId": "lan-1798641566751-pyu",
       "landlordName": "Lesley Khyriem and Bremley AB Lyngdoh",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.829Z",
-      "updatedAt": "2026-12-30T14:39:26.829Z"
+      "updatedAt": "2026-12-30T14:39:26.829Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566828-gd07",
@@ -2246,15 +2352,17 @@
       "landlordId": "lan-1798641566753-j0o",
       "landlordName": "Lalsiemlien Sungte and S.M. Sungte",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.828Z",
-      "updatedAt": "2026-12-30T14:39:26.828Z"
+      "updatedAt": "2026-12-30T14:39:26.828Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566826-ha47",
@@ -2278,15 +2386,17 @@
       "landlordId": "lan-1798641566755-30f",
       "landlordName": "Pried Nongrum",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.826Z",
-      "updatedAt": "2026-12-30T14:39:26.826Z"
+      "updatedAt": "2026-12-30T14:39:26.826Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566824-qx51",
@@ -2310,15 +2420,17 @@
       "landlordId": "lan-1798641566757-l38",
       "landlordName": "Tiny Star Mawrie",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.824Z",
-      "updatedAt": "2026-12-30T14:39:26.824Z"
+      "updatedAt": "2026-12-30T14:39:26.824Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566822-h29n",
@@ -2342,15 +2454,17 @@
       "landlordId": "lan-1798641566759-q67",
       "landlordName": "IBADAHUN LYNGDOH NONGBRI",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.822Z",
-      "updatedAt": "2026-12-30T14:39:26.822Z"
+      "updatedAt": "2026-12-30T14:39:26.822Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566820-qmdh",
@@ -2374,15 +2488,17 @@
       "landlordId": "lan-1798641566761-dvw",
       "landlordName": "D. Nongkhlaw",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.820Z",
-      "updatedAt": "2026-12-30T14:39:26.820Z"
+      "updatedAt": "2026-12-30T14:39:26.820Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566819-jf6g",
@@ -2406,15 +2522,17 @@
       "landlordId": "lan-1798641566763-6p1",
       "landlordName": "Darlington Nongrum",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.819Z",
-      "updatedAt": "2026-12-30T14:39:26.819Z"
+      "updatedAt": "2026-12-30T14:39:26.819Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566817-6rk4",
@@ -2438,15 +2556,17 @@
       "landlordId": "lan-1798641566766-425",
       "landlordName": "Kordalin Rani",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.817Z",
-      "updatedAt": "2026-12-30T14:39:26.817Z"
+      "updatedAt": "2026-12-30T14:39:26.817Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566814-hb9j",
@@ -2470,15 +2590,17 @@
       "landlordId": "lan-1798641566766-425",
       "landlordName": "Kordalin Rani",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.814Z",
-      "updatedAt": "2026-12-30T14:39:26.814Z"
+      "updatedAt": "2026-12-30T14:39:26.814Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566812-dmt4",
@@ -2502,15 +2624,17 @@
       "landlordId": "lan-1798641566768-q6r",
       "landlordName": "Sooki Siangshai",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.812Z",
-      "updatedAt": "2026-12-30T14:39:26.812Z"
+      "updatedAt": "2026-12-30T14:39:26.812Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566811-0ms0",
@@ -2534,15 +2658,17 @@
       "landlordId": "lan-1798641566770-a4p",
       "landlordName": "T.P.",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.811Z",
-      "updatedAt": "2026-12-30T14:39:26.811Z"
+      "updatedAt": "2026-12-30T14:39:26.811Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566809-ldqz",
@@ -2566,15 +2692,17 @@
       "landlordId": "lan-1798641566772-szd",
       "landlordName": "Rida Sylla",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.809Z",
-      "updatedAt": "2026-12-30T14:39:26.809Z"
+      "updatedAt": "2026-12-30T14:39:26.809Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566807-vo49",
@@ -2598,15 +2726,17 @@
       "landlordId": "lan-1798641566775-wxd",
       "landlordName": "Ram Pyrbat",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.807Z",
-      "updatedAt": "2026-12-30T14:39:26.807Z"
+      "updatedAt": "2026-12-30T14:39:26.807Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566805-8g7a",
@@ -2630,15 +2760,17 @@
       "landlordId": "lan-1798641566775-wxd",
       "landlordName": "Ram Pyrbat",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.805Z",
-      "updatedAt": "2026-12-30T14:39:26.805Z"
+      "updatedAt": "2026-12-30T14:39:26.805Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566803-xfcv",
@@ -2662,15 +2794,17 @@
       "landlordId": "lan-1798641566777-m0f",
       "landlordName": "Angel Phawa",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.803Z",
-      "updatedAt": "2026-12-30T14:39:26.803Z"
+      "updatedAt": "2026-12-30T14:39:26.803Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566801-41zr",
@@ -2694,15 +2828,17 @@
       "landlordId": "lan-1798641566779-0w6",
       "landlordName": "S.ALBERT KHYLLA",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.801Z",
-      "updatedAt": "2026-12-30T14:39:26.801Z"
+      "updatedAt": "2026-12-30T14:39:26.801Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566799-u683",
@@ -2726,15 +2862,17 @@
       "landlordId": "lan-1798641566779-0w6",
       "landlordName": "S.ALBERT KHYLLA",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.799Z",
-      "updatedAt": "2026-12-30T14:39:26.799Z"
+      "updatedAt": "2026-12-30T14:39:26.799Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566798-tm90",
@@ -2758,15 +2896,17 @@
       "landlordId": "lan-1798641566781-5th",
       "landlordName": "IDAWANKA SIANGSHAI (LYDIA SIANGSHAI)",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.798Z",
-      "updatedAt": "2026-12-30T14:39:26.798Z"
+      "updatedAt": "2026-12-30T14:39:26.798Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566796-9txf",
@@ -2790,15 +2930,17 @@
       "landlordId": "lan-1798641566783-19u",
       "landlordName": "Sonali Lyngdoh // Hunbait Blah",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.796Z",
-      "updatedAt": "2026-12-30T14:39:26.796Z"
+      "updatedAt": "2026-12-30T14:39:26.796Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566794-sr5j",
@@ -2822,15 +2964,17 @@
       "landlordId": "lan-1798641566785-xdb",
       "landlordName": "Lasting Marwein",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.794Z",
-      "updatedAt": "2026-12-30T14:39:26.794Z"
+      "updatedAt": "2026-12-30T14:39:26.794Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     },
     {
       "id": "site-1798641566793-iq8u",
@@ -2853,15 +2997,17 @@
       "landlordId": "lan-1798641566787-jnu",
       "landlordName": "Phlat Marbaning",
       "photos": {
-        "gpsShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "gpsLongView": "/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg",
-        "normalShortView": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg",
-        "normalLongView": "/src/assets/images/unipole_highway_assam_1794554810064.jpg",
-        "paperDatedPhoto": "/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg"
+        "gpsShortView": "",
+        "gpsLongView": "",
+        "normalShortView": "",
+        "normalLongView": "",
+        "paperDatedPhoto": ""
       },
       "defaultRatePerSqFt": 85,
       "createdAt": "2026-12-30T14:39:26.793Z",
-      "updatedAt": "2026-12-30T14:39:26.793Z"
+      "updatedAt": "2026-12-30T14:39:26.793Z",
+      "photoDates": {},
+      "photoDateFrozen": {}
     }
   ],
   "bookings": [],

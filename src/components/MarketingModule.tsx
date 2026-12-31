@@ -370,12 +370,26 @@ export const MarketingModule: React.FC = () => {
     sourceType: 'Booking' | 'Proposal',
     confirmImmediately: boolean
   ) => {
+    const missingFields: string[] = [];
+    const client = db.masters.clients.find((c) => c.id === clientId);
+    const campaign = db.masters.campaigns.find((c) => c.id === campaignId);
+    if (!clientId || !client) {
+      missingFields.push('Selection of Client');
+    }
+    if (!campaignId || !campaign) {
+      missingFields.push('Selection of Campaign');
+    }
+    if (!remarks.trim()) {
+      missingFields.push('Notes / Remarks');
+    }
+    if (missingFields.length > 0) {
+      setNotice(`Please fill mandatory field(s): ${missingFields.join(', ')}.`);
+      return;
+    }
     if (lineItems.length === 0) {
       setNotice('Please select at least one hoarding site from inventory search.');
       return;
     }
-    const client = db.masters.clients.find((c) => c.id === clientId);
-    const campaign = db.masters.campaigns.find((c) => c.id === campaignId);
 
     if (editingBookingId) {
       requestSuperAdmin(async (auth) => {
@@ -728,13 +742,16 @@ export const MarketingModule: React.FC = () => {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Selection of Client
+                  Selection of Client <span className="text-red-600">*</span>
                 </label>
                 <select
                   value={clientId}
                   onChange={(e) => setClientId(e.target.value)}
+                  required
+                  aria-required="true"
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900"
                 >
+                  <option value="">-- Select Client --</option>
                   {db.masters.clients.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.category})
@@ -745,13 +762,16 @@ export const MarketingModule: React.FC = () => {
 
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-700">
-                  Selection of Campaign
+                  Selection of Campaign <span className="text-red-600">*</span>
                 </label>
                 <select
                   value={campaignId}
                   onChange={(e) => setCampaignId(e.target.value)}
+                  required
+                  aria-required="true"
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-900"
                 >
+                  <option value="">-- Select Campaign --</option>
                   {db.masters.campaigns.map((cmp) => (
                     <option key={cmp.id} value={cmp.id}>
                       {cmp.name}
@@ -1141,11 +1161,13 @@ export const MarketingModule: React.FC = () => {
               <div className="lg:col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-700">
-                    Notes / Remarks
+                    Notes / Remarks <span className="text-red-600">*</span>
                   </label>
                   <input
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
+                    required
+                    aria-required="true"
                     placeholder="Campaign remarks, illumination notes..."
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs"
                   />
@@ -2983,14 +3005,19 @@ export const MarketingModule: React.FC = () => {
                             <option value="normalLongView">Normal Long View</option>
                             <option value="paperDatedPhoto">Paper Dated Photo</option>
                           </select>
-                          {site && (
-                            <img
-                              src={resolveSiteImage(site.photos[it.primaryPhotoKey])}
-                              alt="Primary"
-                              referrerPolicy="no-referrer"
-                              className="h-24 w-full rounded object-cover"
-                            />
-                          )}
+                          {site &&
+                            (resolveSiteImage(site.photos[it.primaryPhotoKey]) ? (
+                              <img
+                                src={resolveSiteImage(site.photos[it.primaryPhotoKey])}
+                                alt="Primary"
+                                referrerPolicy="no-referrer"
+                                className="h-24 w-full rounded object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-24 w-full items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-400">
+                                No photo uploaded
+                              </div>
+                            ))}
                         </div>
                         <div>
                           <label className="mb-1 block text-[11px] font-medium text-slate-600">
@@ -3014,14 +3041,19 @@ export const MarketingModule: React.FC = () => {
                             <option value="normalLongView">Normal Long View</option>
                             <option value="paperDatedPhoto">Paper Dated Photo</option>
                           </select>
-                          {site && (
-                            <img
-                              src={resolveSiteImage(site.photos[it.secondaryPhotoKey])}
-                              alt="Secondary"
-                              referrerPolicy="no-referrer"
-                              className="h-24 w-full rounded object-cover"
-                            />
-                          )}
+                          {site &&
+                            (resolveSiteImage(site.photos[it.secondaryPhotoKey]) ? (
+                              <img
+                                src={resolveSiteImage(site.photos[it.secondaryPhotoKey])}
+                                alt="Secondary"
+                                referrerPolicy="no-referrer"
+                                className="h-24 w-full rounded object-cover"
+                              />
+                            ) : (
+                              <div className="flex h-24 w-full items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-[11px] text-slate-400">
+                                No photo uploaded
+                              </div>
+                            ))}
                         </div>
                       </div>
                     </div>

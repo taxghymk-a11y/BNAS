@@ -309,22 +309,34 @@ export const PPTProposalPreviewModal: React.FC<PPTProposalPreviewModalProps> = (
 
                 {/* Primary Hero Image */}
                 <div className="absolute left-[4.2%] top-[11.2%] h-[69%] w-[91.6%] overflow-hidden bg-slate-900">
-                  <img
-                    src={current.primaryImg}
-                    alt={`${current.siteCode} Primary`}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
+                  {current.primaryImg ? (
+                    <img
+                      src={current.primaryImg}
+                      alt={`${current.siteCode} Primary`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-xs font-medium text-slate-400">
+                      No primary photo uploaded
+                    </div>
+                  )}
                 </div>
 
                 {/* Overlapping Bottom-Right Secondary Inset Photo */}
                 <div className="absolute right-[4.2%] top-[60.8%] h-[33.6%] w-[33.4%] overflow-hidden bg-slate-900 shadow-md">
-                  <img
-                    src={current.secondaryImg}
-                    alt={`${current.siteCode} Secondary`}
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover"
-                  />
+                  {current.secondaryImg ? (
+                    <img
+                      src={current.secondaryImg}
+                      alt={`${current.siteCode} Secondary`}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-[10px] font-medium text-slate-400">
+                      No photo uploaded
+                    </div>
+                  )}
                 </div>
 
                 {/* Bottom-Left 5-Line Spec Block */}

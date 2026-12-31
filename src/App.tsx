@@ -170,10 +170,56 @@ const WorkspaceShell: React.FC = () => {
   );
 };
 
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Unhandled application render error:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#F4F6FA] p-6">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+            <h1 className="font-display text-lg font-bold text-slate-900">
+              Something went wrong
+            </h1>
+            <p className="mt-2 text-xs text-slate-600">
+              The page ran into an unexpected display error. Your saved records are safe on the server.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800"
+            >
+              Reload Workspace
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
   return (
-    <AppProvider>
-      <WorkspaceShell />
-    </AppProvider>
+    <AppErrorBoundary>
+      <AppProvider>
+        <WorkspaceShell />
+      </AppProvider>
+    </AppErrorBoundary>
   );
 }

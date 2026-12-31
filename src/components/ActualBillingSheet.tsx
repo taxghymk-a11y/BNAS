@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Lock, Receipt } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { sanitizeDownloadHref } from '../utils/siteAssets';
 import { ActualBillingRecord, BookingRecord } from '../types';
 
 interface ActualBillingSheetProps {
@@ -496,7 +497,7 @@ export const ActualBillingSheet: React.FC<ActualBillingSheetProps> = ({
                     PO:{' '}
                     {selectedBooking.attachedDetailsDataUrl ? (
                       <a
-                        href={selectedBooking.attachedDetailsDataUrl}
+                        href={sanitizeDownloadHref(selectedBooking.attachedDetailsDataUrl)}
                         download={selectedBooking.attachedDetailsName}
                         className="font-mono text-blue-700 underline"
                       >

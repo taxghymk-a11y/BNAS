@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { sanitizeDownloadHref } from '../utils/siteAssets';
 import {
   BookingRecord,
   ClientAdjustmentRecord,
@@ -1078,7 +1079,7 @@ export const FinanceModule: React.FC = () => {
                             PO:{' '}
                             {b.attachedDetailsDataUrl ? (
                               <a
-                                href={b.attachedDetailsDataUrl}
+                                href={sanitizeDownloadHref(b.attachedDetailsDataUrl)}
                                 download={b.attachedDetailsName || `${b.bookingNo}_PO`}
                                 className="font-mono text-blue-700 underline"
                               >
@@ -2973,7 +2974,7 @@ export const FinanceModule: React.FC = () => {
                     </p>
                   </div>
                   <a
-                    href={doc.fileDataUrl}
+                    href={sanitizeDownloadHref(doc.fileDataUrl)}
                     download={doc.fileName}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-blue-700 hover:bg-blue-50"
                   >

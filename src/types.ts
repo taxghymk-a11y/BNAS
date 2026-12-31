@@ -62,6 +62,8 @@ export interface InventorySite {
   landlordName: string; // 'N/A' when HIRED
   hiredAgencyName?: string; // Required when ownership === 'HIRED'
   photos: SitePhotos;
+  photoDates?: Partial<Record<keyof SitePhotos, string>>;
+  photoDateFrozen?: Partial<Record<keyof SitePhotos, boolean>>;
   defaultRatePerSqFt: number;
   createdAt: string;
   updatedAt: string;

@@ -851,6 +851,73 @@ function getTwoFactorEntry(authStore: AuthStore, userIdOrEmail: string): {
   return { key, config: authStore.twoFactorByUser[key] };
 }
 
+function safeSecretEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash('sha256').update(String(a)).digest();
+  const hashB = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function isSafeObjectKey(key: string): boolean {
+  return (
+    Boolean(key) &&
+    key !== '__proto__' &&
+    key !== 'constructor' &&
+    key !== 'prototype'
+  );
+}
+
+function sanitizeDbForClient(state: AppDatabaseState, includeAdminFields: boolean): AppDatabaseState {
+  if (includeAdminFields) return state;
+  return {
+    ...state,
+    masters: {
+      ...state.masters,
+      users: (state.masters.users || []).map((u) => {
+        const { confirmationCode: _code, ...rest } = u;
+        return rest;
+      }),
+    },
+  };
+}
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
+}
+
+const authRateLimits = new Map<string, RateLimitBucket>();
+
+function getClientIp(req: express.Request): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.socket.remoteAddress || 'unknown';
+}
+
+function checkRateLimit(bucketKey: string, maxAttempts = 15, windowMs = 15 * 60 * 1000): boolean {
+  const now = Date.now();
+  const entry = authRateLimits.get(bucketKey);
+  if (!entry || entry.resetAt <= now) {
+    return true;
+  }
+  return entry.count < maxAttempts;
+}
+
+function recordAuthFailure(bucketKey: string, windowMs = 15 * 60 * 1000): void {
+  const now = Date.now();
+  const entry = authRateLimits.get(bucketKey);
+  if (!entry || entry.resetAt <= now) {
+    authRateLimits.set(bucketKey, { count: 1, resetAt: now + windowMs });
+  } else {
+    entry.count += 1;
+  }
+}
+
+function clearAuthFailures(bucketKey: string): void {
+  authRateLimits.delete(bucketKey);
+}
+
 function verifySuperAdmin(headers: http.IncomingHttpHeaders, body?: Record<string, unknown>): boolean {
   const session = verifySessionToken(headers.authorization);
   if (session?.isSuperAdmin) {
@@ -858,9 +925,10 @@ function verifySuperAdmin(headers: http.IncomingHttpHeaders, body?: Record<strin
   }
   const headerId = String(headers['x-super-admin-id'] || (body?.superAdminId ?? '')).trim().toLowerCase();
   const headerPass = String(headers['x-super-admin-password'] || (body?.superAdminPassword ?? '')).trim();
+  if (!headerId || !headerPass) return false;
   return (
-    headerId === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
-    headerPass === SUPER_ADMIN_CREDENTIALS.password
+    safeSecretEqual(headerId, SUPER_ADMIN_CREDENTIALS.userId.toLowerCase()) &&
+    safeSecretEqual(headerPass, SUPER_ADMIN_CREDENTIALS.password)
   );
 }
 
@@ -897,16 +965,26 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     next();
   });
 
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+
   const server = enableSockets ? http.createServer(app) : null;
   const wss = server ? new WebSocketServer({ server, path: '/ws' }) : null;
 
-  const onlineClients = new Map<WebSocket, OnlineMember>();
+  interface AuthedSocketMeta {
+    member: OnlineMember;
+    isSuperAdmin: boolean;
+  }
+  const onlineClients = new Map<WebSocket, AuthedSocketMeta>();
 
   function broadcastPresence() {
     if (!wss) return;
-    const members = Array.from(onlineClients.values());
+    const members = Array.from(onlineClients.values()).map((c) => c.member);
     const payload = JSON.stringify({ type: 'presence:update', members });
-    for (const client of wss.clients) {
+    for (const client of onlineClients.keys()) {
       if (client.readyState === WebSocket.OPEN) {
         client.send(payload);
       }
@@ -922,7 +1000,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     }
     stateRev += 1;
     if (!wss) return;
-    const payload = JSON.stringify({
+    const adminPayload = JSON.stringify({
       type: 'state:updated',
       state: db,
       eventLabel,
@@ -930,9 +1008,24 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       stateRev,
       timestamp: new Date().toISOString(),
     });
-    for (const client of wss.clients) {
+    let userPayload: string | null = null;
+    for (const [client, meta] of onlineClients.entries()) {
       if (client.readyState === WebSocket.OPEN) {
-        client.send(payload);
+        if (meta.isSuperAdmin) {
+          client.send(adminPayload);
+        } else {
+          if (!userPayload) {
+            userPayload = JSON.stringify({
+              type: 'state:updated',
+              state: sanitizeDbForClient(db, false),
+              eventLabel,
+              actor,
+              stateRev,
+              timestamp: new Date().toISOString(),
+            });
+          }
+          client.send(userPayload);
+        }
       }
     }
   }
@@ -940,32 +1033,63 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
   if (wss) {
     wss.on('connection', (ws) => {
       const clientId = `ws-${Math.random().toString(36).slice(2, 9)}`;
-      onlineClients.set(ws, {
-        clientId,
-        name: 'Team Member',
-        department: 'Management',
-        role: 'Executive',
-        activeModule: 'inventory',
-        lastSeen: new Date().toISOString(),
-      });
-
-      ws.send(JSON.stringify({ type: 'state:init', state: db, clientId }));
-      broadcastPresence();
+      let authenticated = false;
+      const authTimeout = setTimeout(() => {
+        if (!authenticated) {
+          ws.close(4001, 'Authentication required');
+        }
+      }, 10000);
 
       ws.on('message', (raw) => {
         try {
           const msg = JSON.parse(raw.toString());
+          if (msg.type === 'auth') {
+            const tokenStr = typeof msg.token === 'string' ? msg.token.trim() : '';
+            const session = tokenStr ? verifySessionToken(`Bearer ${tokenStr}`) : null;
+            if (!session) {
+              ws.close(4003, 'Invalid session token');
+              return;
+            }
+            authenticated = true;
+            clearTimeout(authTimeout);
+            const matchedUser = (db.masters.users || []).find(
+              (u) =>
+                u.id === session.id ||
+                u.userId.trim().toLowerCase() === session.userId.trim().toLowerCase()
+            );
+            onlineClients.set(ws, {
+              isSuperAdmin: Boolean(session.isSuperAdmin),
+              member: {
+                clientId,
+                name: matchedUser?.name || (session.isSuperAdmin ? 'BNAS Super Admin' : session.userId),
+                department: matchedUser?.department || 'Management',
+                role: matchedUser?.role || session.role || 'Executive',
+                activeModule: 'inventory',
+                lastSeen: new Date().toISOString(),
+              },
+            });
+            ws.send(
+              JSON.stringify({
+                type: 'state:init',
+                state: sanitizeDbForClient(db, Boolean(session.isSuperAdmin)),
+                stateRev,
+                clientId,
+              })
+            );
+            broadcastPresence();
+            return;
+          }
+          if (!authenticated) {
+            return;
+          }
           if (msg.type === 'presence:announce') {
             const existing = onlineClients.get(ws);
             if (existing) {
-              onlineClients.set(ws, {
-                ...existing,
-                name: String(msg.name || existing.name),
-                department: (msg.department as Department) || existing.department,
-                role: String(msg.role || existing.role),
-                activeModule: String(msg.activeModule || existing.activeModule),
+              existing.member = {
+                ...existing.member,
+                activeModule: String(msg.activeModule || existing.member.activeModule).slice(0, 40),
                 lastSeen: new Date().toISOString(),
-              });
+              };
               broadcastPresence();
             }
           }
@@ -975,8 +1099,10 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       });
 
       ws.on('close', () => {
-        onlineClients.delete(ws);
-        broadcastPresence();
+        clearTimeout(authTimeout);
+        if (onlineClients.delete(ws)) {
+          broadcastPresence();
+        }
       });
     });
   }
@@ -1016,9 +1142,13 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       zParam >= 1 &&
       zParam <= 19
     ) {
+      const maxTile = Math.pow(2, zParam);
+      if (xParam < 0 || xParam >= maxTile || yParam < 0 || yParam >= maxTile) {
+        return res.status(400).end();
+      }
       try {
         const tileUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zParam}/${yParam}/${xParam}`;
-        const upstream = await fetch(tileUrl);
+        const upstream = await fetch(tileUrl, { signal: AbortSignal.timeout(8000) });
         if (!upstream.ok) return res.status(204).end();
         const contentType = upstream.headers.get('content-type') || 'image/jpeg';
         if (!contentType.startsWith('image/')) return res.status(204).end();
@@ -1033,7 +1163,14 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
 
     const lat = Number(req.query.lat);
     const lng = Number(req.query.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng) ||
+      lat < -90 ||
+      lat > 90 ||
+      lng < -180 ||
+      lng > 180
+    ) {
       return res.status(204).end();
     }
 
@@ -1050,7 +1187,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         )},${lng.toFixed(6)}&zoom=17&size=260x260&maptype=hybrid&key=${encodeURIComponent(
           apiKey
         )}`;
-        const upstream = await fetch(staticUrl);
+        const upstream = await fetch(staticUrl, { signal: AbortSignal.timeout(8000) });
         if (upstream.ok) {
           const contentType = upstream.headers.get('content-type') || 'image/png';
           if (contentType.startsWith('image/')) {
@@ -1069,13 +1206,20 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     try {
       const z = 17;
       const n = Math.pow(2, z);
-      const xTile = Math.floor(((lng + 180) / 360) * n);
-      const latRad = (lat * Math.PI) / 180;
-      const yTile = Math.floor(
-        ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n
+      const xTile = Math.max(0, Math.min(n - 1, Math.floor(((lng + 180) / 360) * n)));
+      const clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+      const latRad = (clampedLat * Math.PI) / 180;
+      const yTile = Math.max(
+        0,
+        Math.min(
+          n - 1,
+          Math.floor(
+            ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n
+          )
+        )
       );
       const tileUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${yTile}/${xTile}`;
-      const upstream = await fetch(tileUrl);
+      const upstream = await fetch(tileUrl, { signal: AbortSignal.timeout(8000) });
       if (!upstream.ok) return res.status(204).end();
       const contentType = upstream.headers.get('content-type') || 'image/jpeg';
       if (!contentType.startsWith('image/')) return res.status(204).end();
@@ -1088,8 +1232,31 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     }
   });
 
-  app.get('/api/state', (_req, res) => {
-    res.json(db);
+  // Centralized authentication gate for all protected /api/* routes
+  const PUBLIC_API_PATHS = new Set([
+    '/api/health',
+    '/api/public-config',
+    '/api/gps-map-thumbnail',
+    '/api/auth/login',
+    '/api/auth/verify-2fa',
+    '/api/auth/verify-super-admin',
+    '/api/auth/logout',
+  ]);
+  app.use('/api', (req, res, next) => {
+    const fullPath = `/api${req.path}`;
+    if (PUBLIC_API_PATHS.has(fullPath)) {
+      return next();
+    }
+    const session = verifySessionToken(req.headers.authorization);
+    if (session || verifySuperAdmin(req.headers, req.body as Record<string, unknown>)) {
+      return next();
+    }
+    return res.status(401).json({ error: 'Authentication required. Please sign in.' });
+  });
+
+  app.get('/api/state', (req, res) => {
+    const isAdmin = verifySuperAdmin(req.headers);
+    res.json(sanitizeDbForClient(db, isAdmin));
   });
 
   app.post('/api/auth/login', (req, res) => {
@@ -1103,6 +1270,13 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     }
 
     const normalizedId = rawUserId.toLowerCase();
+    const loginRateKey = `login:${getClientIp(req)}`;
+    if (!checkRateLimit(loginRateKey, 20)) {
+      return res.status(429).json({
+        authenticated: false,
+        error: 'Too many failed sign-in attempts. Please wait 15 minutes and try again.',
+      });
+    }
     const matchedUser = (db.masters.users || []).find(
       (u) =>
         u.userId.trim().toLowerCase() === normalizedId ||
@@ -1115,9 +1289,10 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
 
     // 1. Check Super Admin credentials (env/default)
     if (
-      normalizedId === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
-      rawPassword === SUPER_ADMIN_CREDENTIALS.password
+      safeSecretEqual(normalizedId, SUPER_ADMIN_CREDENTIALS.userId.toLowerCase()) &&
+      safeSecretEqual(rawPassword, SUPER_ADMIN_CREDENTIALS.password)
     ) {
+      clearAuthFailures(loginRateKey);
       isSuperAdmin = true;
       resolvedUser = matchedUser || {
         id: 'usr-1',
@@ -1133,6 +1308,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     } else {
       // 2. Check per-user hashed password store
       if (!matchedUser) {
+        recordAuthFailure(loginRateKey);
         return res.status(401).json({
           authenticated: false,
           error: 'Invalid User ID or Password.',
@@ -1144,6 +1320,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         authStore.passwordHashes[matchedUser.email.trim().toLowerCase()];
 
       if (!storedHash) {
+        recordAuthFailure(loginRateKey);
         return res.status(401).json({
           authenticated: false,
           error:
@@ -1152,12 +1329,14 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       }
 
       if (!verifyPasswordHash(rawPassword, storedHash)) {
+        recordAuthFailure(loginRateKey);
         return res.status(401).json({
           authenticated: false,
           error: 'Invalid User ID or Password.',
         });
       }
 
+      clearAuthFailures(loginRateKey);
       isSuperAdmin = matchedUser.role === 'Super Admin';
       resolvedUser = matchedUser;
     }
@@ -1234,6 +1413,14 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       });
     }
 
+    const twoFaRateKey = `2fa:${getClientIp(req)}:${key}`;
+    if (!checkRateLimit(twoFaRateKey, 15)) {
+      return res.status(429).json({
+        authenticated: false,
+        error: 'Too many invalid 2FA attempts. Please wait 15 minutes and sign in again.',
+      });
+    }
+
     let verified = verifyTotpCode(cfg.secretBase32, rawCode, `login:${key}`);
     let usedRecoveryCode = false;
 
@@ -1251,11 +1438,13 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     }
 
     if (!verified) {
+      recordAuthFailure(twoFaRateKey);
       return res.status(401).json({
         authenticated: false,
         error: 'Invalid 6-digit Authenticator code or recovery code.',
       });
     }
+    clearAuthFailures(twoFaRateKey);
 
     const matchedUser = (db.masters.users || []).find(
       (u) =>
@@ -1413,8 +1602,8 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
 
     let passwordValid = false;
     if (
-      key === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
-      rawPassword === SUPER_ADMIN_CREDENTIALS.password
+      safeSecretEqual(key, SUPER_ADMIN_CREDENTIALS.userId.toLowerCase()) &&
+      safeSecretEqual(rawPassword, SUPER_ADMIN_CREDENTIALS.password)
     ) {
       passwordValid = true;
     } else if (matchedUser) {
@@ -1563,13 +1752,26 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
   });
 
   app.post('/api/auth/verify-super-admin', (req, res) => {
+    const rateKey = `superadmin:${getClientIp(req)}`;
+    if (!checkRateLimit(rateKey, 15)) {
+      return res.status(429).json({
+        authorized: false,
+        error: 'Too many failed verification attempts. Please wait 15 minutes and try again.',
+      });
+    }
     const { userId, password } = req.body || {};
+    const normId = String(userId || '').trim().toLowerCase();
+    const normPass = String(password || '').trim();
     if (
-      String(userId || '').trim().toLowerCase() === SUPER_ADMIN_CREDENTIALS.userId.toLowerCase() &&
-      String(password || '').trim() === SUPER_ADMIN_CREDENTIALS.password
+      normId &&
+      normPass &&
+      safeSecretEqual(normId, SUPER_ADMIN_CREDENTIALS.userId.toLowerCase()) &&
+      safeSecretEqual(normPass, SUPER_ADMIN_CREDENTIALS.password)
     ) {
+      clearAuthFailures(rateKey);
       return res.json({ authorized: true, userId: SUPER_ADMIN_CREDENTIALS.userId });
     }
+    recordAuthFailure(rateKey);
     return res.status(401).json({
       authorized: false,
       error: 'Invalid Super Admin User ID or Password.',
@@ -1582,7 +1784,17 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
     if (!user) {
       return res.status(404).json({ error: 'User account not found.' });
     }
-    if (user.confirmationCode && String(code || '').trim() !== user.confirmationCode) {
+    const isAdmin = verifySuperAdmin(req.headers, req.body);
+    if (!isAdmin) {
+      const provided = String(code || '').trim();
+      if (
+        !user.confirmationCode ||
+        !provided ||
+        !safeSecretEqual(provided, user.confirmationCode)
+      ) {
+        return res.status(400).json({ error: 'Invalid email confirmation code.' });
+      }
+    } else if (user.confirmationCode && code && !safeSecretEqual(String(code).trim(), user.confirmationCode)) {
       return res.status(400).json({ error: 'Invalid email confirmation code.' });
     }
     user.emailVerified = true;
@@ -1637,6 +1849,33 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         db.masters.inactiveReasons.push(inactiveReason);
       }
     }
+    const photoKeys: (keyof InventorySite['photos'])[] = [
+      'gpsShortView',
+      'gpsLongView',
+      'normalShortView',
+      'normalLongView',
+      'paperDatedPhoto',
+    ];
+    const cleanPhotos: InventorySite['photos'] = {
+      gpsShortView: '',
+      gpsLongView: '',
+      normalShortView: '',
+      normalLongView: '',
+      paperDatedPhoto: '',
+    };
+    const cleanPhotoDates: Partial<Record<keyof InventorySite['photos'], string>> = {};
+    const cleanPhotoDateFrozen: Partial<Record<keyof InventorySite['photos'], boolean>> = {};
+    for (const key of photoKeys) {
+      const rawUrl = String(siteData.photos?.[key] || '').trim();
+      cleanPhotos[key] = rawUrl.startsWith('/src/assets/images/') ? '' : rawUrl;
+      const rawDate = String(siteData.photoDates?.[key] || '').trim();
+      if (/^(19|20)\d{2}-\d{2}-\d{2}$/.test(rawDate)) {
+        cleanPhotoDates[key] = rawDate;
+      }
+      if (siteData.photoDateFrozen?.[key] && (cleanPhotoDates[key] || cleanPhotos[key])) {
+        cleanPhotoDateFrozen[key] = true;
+      }
+    }
     const newSite: InventorySite = {
       id: `site-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       code: String(siteData.code).trim(),
@@ -1665,13 +1904,9 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       landlordId: isHired ? null : siteData.landlordId || null,
       landlordName: isHired ? 'N/A' : String(siteData.landlordName || 'Unassigned'),
       hiredAgencyName: isHired ? hiredAgencyName : undefined,
-      photos: siteData.photos || {
-        gpsShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-        gpsLongView: '/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg',
-        normalShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-        normalLongView: '/src/assets/images/unipole_highway_assam_1794554810064.jpg',
-        paperDatedPhoto: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-      },
+      photos: cleanPhotos,
+      photoDates: cleanPhotoDates,
+      photoDateFrozen: cleanPhotoDateFrozen,
       defaultRatePerSqFt: Number(siteData.defaultRatePerSqFt || 85),
       createdAt: now,
       updatedAt: now,
@@ -1750,12 +1985,14 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         landlordName: isHired ? 'N/A' : String(raw.landlordName || 'Unassigned'),
         hiredAgencyName: isHired ? hiredAgencyName : undefined,
         photos: {
-          gpsShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-          gpsLongView: '/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg',
-          normalShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-          normalLongView: '/src/assets/images/unipole_highway_assam_1794554810064.jpg',
-          paperDatedPhoto: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
+          gpsShortView: '',
+          gpsLongView: '',
+          normalShortView: '',
+          normalLongView: '',
+          paperDatedPhoto: '',
         },
+        photoDates: {},
+        photoDateFrozen: {},
         defaultRatePerSqFt: Number(raw.defaultRatePerSqFt || 85),
         createdAt: now,
         updatedAt: now,
@@ -1858,7 +2095,73 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         ? 'N/A'
         : String(siteData.landlordName || existing.landlordName || 'Unassigned'),
       hiredAgencyName: isHired ? hiredAgencyName : undefined,
-      photos: siteData.photos || existing.photos,
+      photos: (() => {
+        const photoKeys: (keyof InventorySite['photos'])[] = [
+          'gpsShortView',
+          'gpsLongView',
+          'normalShortView',
+          'normalLongView',
+          'paperDatedPhoto',
+        ];
+        const source = siteData.photos || existing.photos;
+        const clean: InventorySite['photos'] = {
+          gpsShortView: '',
+          gpsLongView: '',
+          normalShortView: '',
+          normalLongView: '',
+          paperDatedPhoto: '',
+        };
+        for (const key of photoKeys) {
+          const val = String(source?.[key] || '').trim();
+          clean[key] = val.startsWith('/src/assets/images/') ? '' : val;
+        }
+        return clean;
+      })(),
+      photoDates: (() => {
+        const photoKeys: (keyof InventorySite['photos'])[] = [
+          'gpsShortView',
+          'gpsLongView',
+          'normalShortView',
+          'normalLongView',
+          'paperDatedPhoto',
+        ];
+        const source =
+          siteData.photoDates !== undefined ? siteData.photoDates : existing.photoDates || {};
+        const clean: Partial<Record<keyof InventorySite['photos'], string>> = {};
+        for (const key of photoKeys) {
+          const val = String(source?.[key] || '').trim();
+          if (/^(19|20)\d{2}-\d{2}-\d{2}$/.test(val)) {
+            clean[key] = val;
+          }
+        }
+        return clean;
+      })(),
+      photoDateFrozen: (() => {
+        const photoKeys: (keyof InventorySite['photos'])[] = [
+          'gpsShortView',
+          'gpsLongView',
+          'normalShortView',
+          'normalLongView',
+          'paperDatedPhoto',
+        ];
+        const source =
+          siteData.photoDateFrozen !== undefined
+            ? siteData.photoDateFrozen
+            : existing.photoDateFrozen || {};
+        const nextPhotos = siteData.photos || existing.photos;
+        const nextDates =
+          siteData.photoDates !== undefined ? siteData.photoDates : existing.photoDates || {};
+        const clean: Partial<Record<keyof InventorySite['photos'], boolean>> = {};
+        for (const key of photoKeys) {
+          const rawUrl = String(nextPhotos?.[key] || '').trim();
+          const hasPhoto = Boolean(rawUrl && !rawUrl.startsWith('/src/assets/images/'));
+          const hasDate = /^(19|20)\d{2}-\d{2}-\d{2}$/.test(String(nextDates?.[key] || '').trim());
+          if (source?.[key] && (hasPhoto || hasDate)) {
+            clean[key] = true;
+          }
+        }
+        return clean;
+      })(),
       defaultRatePerSqFt: Number(siteData.defaultRatePerSqFt ?? existing.defaultRatePerSqFt),
       updatedAt: new Date().toISOString(),
     };
@@ -1891,14 +2194,18 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
   // Masters mutations
   app.post('/api/masters/:kind', (req, res) => {
     const { kind } = req.params;
-    const payload = req.body;
+    const payload =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+        ? (req.body as Record<string, unknown>)
+        : {};
     const id = `${kind.slice(0, 3)}-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
 
     switch (kind) {
       case 'clients':
         db.masters.clients.push({
+          ...(payload as unknown as Omit<AppDatabaseState['masters']['clients'][number], 'id'>),
           id,
-          ...payload,
+          name: String(payload.name || '').trim(),
           openingBalanceAsOn010426: Number(payload.openingBalanceAsOn010426 || 0),
           openingBalanceDate:
             typeof payload.openingBalanceDate === 'string' && payload.openingBalanceDate.trim()
@@ -1907,7 +2214,10 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         });
         break;
       case 'campaigns':
-        db.masters.campaigns.push({ id, ...payload });
+        db.masters.campaigns.push({
+          ...(payload as unknown as Omit<AppDatabaseState['masters']['campaigns'][number], 'id'>),
+          id,
+        });
         break;
       case 'landlords':
         db.masters.landlords.push({
@@ -1920,14 +2230,23 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         });
         break;
       case 'workers':
-        db.masters.workers.push({ id, ...payload });
+        db.masters.workers.push({
+          ...(payload as unknown as Omit<AppDatabaseState['masters']['workers'][number], 'id'>),
+          id,
+        });
         break;
-      case 'revenueHeads':
-        if (!db.masters.revenueHeads.includes(payload.name)) db.masters.revenueHeads.push(payload.name);
+      case 'revenueHeads': {
+        const name = String(payload.name || '').trim();
+        if (!name) return res.status(400).json({ error: 'Name is required.' });
+        if (!db.masters.revenueHeads.includes(name)) db.masters.revenueHeads.push(name);
         break;
-      case 'ownerships':
-        if (!db.masters.ownerships.includes(payload.name)) db.masters.ownerships.push(payload.name);
+      }
+      case 'ownerships': {
+        const name = String(payload.name || '').trim();
+        if (!name) return res.status(400).json({ error: 'Name is required.' });
+        if (!db.masters.ownerships.includes(name)) db.masters.ownerships.push(name);
         break;
+      }
       case 'hiredAgencies': {
         const agencyName = String(payload.name || '').trim();
         if (!agencyName) break;
@@ -1951,24 +2270,45 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
         }
         break;
       }
-      case 'states':
-        if (!db.masters.states.includes(payload.name)) {
-          db.masters.states.push(payload.name);
-          db.masters.zonesByState[payload.name] = [];
+      case 'states': {
+        const stateName = String(payload.name || '').trim();
+        if (!isSafeObjectKey(stateName)) {
+          return res.status(400).json({ error: 'Valid state name is required.' });
+        }
+        if (!db.masters.states.includes(stateName)) {
+          db.masters.states.push(stateName);
+          if (!Object.prototype.hasOwnProperty.call(db.masters.zonesByState, stateName)) {
+            db.masters.zonesByState[stateName] = [];
+          }
         }
         break;
-      case 'zones':
-        if (!db.masters.zonesByState[payload.state]) db.masters.zonesByState[payload.state] = [];
-        if (!db.masters.zonesByState[payload.state].includes(payload.zone)) {
-          db.masters.zonesByState[payload.state].push(payload.zone);
+      }
+      case 'zones': {
+        const stateName = String(payload.state || '').trim();
+        const zoneName = String(payload.zone || '').trim();
+        if (!isSafeObjectKey(stateName) || !zoneName) {
+          return res.status(400).json({ error: 'Valid state and zone names are required.' });
+        }
+        if (!Object.prototype.hasOwnProperty.call(db.masters.zonesByState, stateName)) {
+          db.masters.zonesByState[stateName] = [];
+        }
+        if (!db.masters.zonesByState[stateName].includes(zoneName)) {
+          db.masters.zonesByState[stateName].push(zoneName);
         }
         break;
-      case 'mediaTypes':
-        if (!db.masters.mediaTypes.includes(payload.name)) db.masters.mediaTypes.push(payload.name);
+      }
+      case 'mediaTypes': {
+        const name = String(payload.name || '').trim();
+        if (!name) return res.status(400).json({ error: 'Name is required.' });
+        if (!db.masters.mediaTypes.includes(name)) db.masters.mediaTypes.push(name);
         break;
-      case 'expenseHeads':
-        if (!db.masters.expenseHeads.includes(payload.name)) db.masters.expenseHeads.push(payload.name);
+      }
+      case 'expenseHeads': {
+        const name = String(payload.name || '').trim();
+        if (!name) return res.status(400).json({ error: 'Name is required.' });
+        if (!db.masters.expenseHeads.includes(name)) db.masters.expenseHeads.push(name);
         break;
+      }
       case 'voucherExpenseHeads': {
         const headName = String(payload.name || '').trim();
         if (!headName) break;
@@ -2033,13 +2373,27 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
           return res.status(400).json({ error: 'A user with this User ID / Email already exists.' });
         }
         const confirmationCode = String(Math.floor(100000 + Math.random() * 900000));
+        const allowedDepts: Department[] = ['Management', 'Marketing', 'Operations', 'Finance', 'HR'];
+        const allowedRoles: Array<'Super Admin' | 'Department Lead' | 'Executive'> = [
+          'Super Admin',
+          'Department Lead',
+          'Executive',
+        ];
+        const safeDept = allowedDepts.includes(payload.department as Department)
+          ? (payload.department as Department)
+          : 'Marketing';
+        const safeRole = allowedRoles.includes(
+          payload.role as 'Super Admin' | 'Department Lead' | 'Executive'
+        )
+          ? (payload.role as 'Super Admin' | 'Department Lead' | 'Executive')
+          : 'Executive';
         db.masters.users.push({
           id,
           userId: userEmail,
           name: userName,
           email: userEmail,
-          department: payload.department || 'Marketing',
-          role: payload.role || 'Executive',
+          department: safeDept,
+          role: safeRole,
           emailVerified: false,
           confirmationCode,
           createdAt: new Date().toISOString(),
@@ -2054,7 +2408,7 @@ export async function createServerApp(options?: { enableSockets?: boolean }) {
       default:
         return res.status(400).json({ error: `Unknown master type: ${kind}` });
     }
-    broadcastState(`Updated ${kind} master`, payload.actor || 'Admin');
+    broadcastState(`Updated ${kind} master`, String(payload.actor || 'Admin'));
     return res.json({ ok: true, masters: db.masters });
   });
 

@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { sanitizeDownloadHref, sanitizeImageSrc } from '../utils/siteAssets';
 import {
   Department,
   HRAttendanceStatus,
@@ -728,7 +729,7 @@ export const HRModule: React.FC = () => {
                   <div className="flex items-center gap-3">
                     {empPhotoUrl ? (
                       <img
-                        src={empPhotoUrl}
+                        src={sanitizeImageSrc(empPhotoUrl)}
                         alt="Passport Preview"
                         referrerPolicy="no-referrer"
                         className="h-16 w-12 shrink-0 rounded border border-slate-300 object-cover"
@@ -758,7 +759,7 @@ export const HRModule: React.FC = () => {
                       {empPhotoUrl && (
                         <div className="flex items-center gap-2 text-[11px]">
                           <a
-                            href={empPhotoUrl}
+                            href={sanitizeDownloadHref(empPhotoUrl)}
                             download={empPhotoName || `${empName || 'employee'}_photo.jpg`}
                             className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
                           >
@@ -813,7 +814,7 @@ export const HRModule: React.FC = () => {
                     {empAadharDocUrl && (
                       <>
                         <a
-                          href={empAadharDocUrl}
+                          href={sanitizeDownloadHref(empAadharDocUrl)}
                           download={empAadharDocName || `${empName || 'employee'}_Aadhaar`}
                           className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
                         >
@@ -867,7 +868,7 @@ export const HRModule: React.FC = () => {
                     {empPanDocUrl && (
                       <>
                         <a
-                          href={empPanDocUrl}
+                          href={sanitizeDownloadHref(empPanDocUrl)}
                           download={empPanDocName || `${empName || 'employee'}_PAN`}
                           className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 hover:bg-blue-100"
                         >
@@ -997,7 +998,7 @@ export const HRModule: React.FC = () => {
                           <div className="flex items-center gap-2.5">
                             {emp.passportPhotoUrl ? (
                               <img
-                                src={emp.passportPhotoUrl}
+                                src={sanitizeImageSrc(emp.passportPhotoUrl)}
                                 alt={emp.name}
                                 referrerPolicy="no-referrer"
                                 className="h-11 w-9 shrink-0 rounded border border-slate-300 object-cover"
@@ -1034,7 +1035,7 @@ export const HRModule: React.FC = () => {
                           <div className="flex flex-wrap items-center gap-1.5">
                             {emp.passportPhotoUrl && (
                               <a
-                                href={emp.passportPhotoUrl}
+                                href={sanitizeDownloadHref(emp.passportPhotoUrl)}
                                 download={emp.passportPhotoName || `${emp.empCode}_Photo.jpg`}
                                 className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                               >
@@ -1044,7 +1045,7 @@ export const HRModule: React.FC = () => {
                             )}
                             {emp.aadharDocUrl && (
                               <a
-                                href={emp.aadharDocUrl}
+                                href={sanitizeDownloadHref(emp.aadharDocUrl)}
                                 download={emp.aadharDocName || `${emp.empCode}_Aadhaar`}
                                 className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                               >
@@ -1054,7 +1055,7 @@ export const HRModule: React.FC = () => {
                             )}
                             {emp.panDocUrl && (
                               <a
-                                href={emp.panDocUrl}
+                                href={sanitizeDownloadHref(emp.panDocUrl)}
                                 download={emp.panDocName || `${emp.empCode}_PAN`}
                                 className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                               >

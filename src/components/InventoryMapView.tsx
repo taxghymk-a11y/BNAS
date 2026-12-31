@@ -57,12 +57,18 @@ const SiteAdvancedMarker: React.FC<SiteMarkerProps> = ({
           onCloseClick={() => onSelect(site)}
         >
           <div className="p-1 text-slate-900">
-            <img
-              src={resolveSiteImage(site.photos.gpsLongView)}
-              alt={site.code}
-              referrerPolicy="no-referrer"
-              className="mb-2 h-28 w-full rounded object-cover"
-            />
+            {resolveSiteImage(site.photos.gpsLongView) ? (
+              <img
+                src={resolveSiteImage(site.photos.gpsLongView)}
+                alt={site.code}
+                referrerPolicy="no-referrer"
+                className="mb-2 h-28 w-full rounded object-cover"
+              />
+            ) : (
+              <div className="mb-2 flex h-20 w-full items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-[11px] font-medium text-slate-400">
+                No photo uploaded
+              </div>
+            )}
             <p className={`font-mono text-xs font-bold ${ownTheme.textClass}`}>
               {site.code} · {site.ownership} · {site.inventoryStatus || 'Active'}
             </p>

@@ -54,7 +54,7 @@ import {
   formatLedgerDdMmYyyy,
   numberToIndianWords,
 } from '../utils/exporters';
-import { resolveSiteImage } from '../utils/siteAssets';
+import { resolveSiteImage, sanitizeDownloadHref, sanitizeImageSrc } from '../utils/siteAssets';
 import { ActualBillingSheet } from './ActualBillingSheet';
 import { WorkOrderModal } from './WorkOrderModal';
 import {
@@ -1504,13 +1504,13 @@ export const OperationsModule: React.FC = () => {
   const [viewingFirstMountingPhoto, setViewingFirstMountingPhoto] =
     useState<CampaignPhotoSet | null>(null);
   const [cpPhotos, setCpPhotos] = useState<Record<CampaignPhotoFieldKey, string>>({
-    gpsShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    gpsLongView: '/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg',
-    paperDatedShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    paperDatedLongView: '/src/assets/images/unipole_highway_assam_1794554810064.jpg',
-    viewAppsPhoto: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    highResShortView: '/src/assets/images/hoarding_guwahati_gsroad_1794554809033.jpg',
-    highResLongView: '/src/assets/images/rooftop_billboard_commercial_1794554809501.jpg',
+    gpsShortView: '',
+    gpsLongView: '',
+    paperDatedShortView: '',
+    paperDatedLongView: '',
+    viewAppsPhoto: '',
+    highResShortView: '',
+    highResLongView: '',
   });
   const [cpPhotoDates, setCpPhotoDates] = useState<
     Record<CampaignPhotoFieldKey, string>
@@ -10154,7 +10154,7 @@ export const OperationsModule: React.FC = () => {
                             </span>
                             {vAgr.proofDataUrl && (
                               <a
-                                href={vAgr.proofDataUrl}
+                                href={sanitizeDownloadHref(vAgr.proofDataUrl)}
                                 download={vAgr.proofFileName}
                                 className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
                               >
@@ -10165,7 +10165,7 @@ export const OperationsModule: React.FC = () => {
                           </div>
                           {isImageProof && vAgr.proofDataUrl && (
                             <img
-                              src={vAgr.proofDataUrl}
+                              src={sanitizeImageSrc(vAgr.proofDataUrl)}
                               alt={vAgr.proofFileName}
                               className="mt-2 max-h-48 rounded border border-slate-200 object-contain bg-white"
                             />
@@ -10701,12 +10701,18 @@ export const OperationsModule: React.FC = () => {
                       className="rounded-lg border border-slate-200 p-2 flex flex-col justify-between gap-1.5"
                     >
                       <div>
-                        <img
-                          src={resolveSiteImage(cpPhotos[pf.key])}
-                          alt={pf.label}
-                          referrerPolicy="no-referrer"
-                          className="h-20 w-full rounded object-cover"
-                        />
+                        {resolveSiteImage(cpPhotos[pf.key]) ? (
+                          <img
+                            src={resolveSiteImage(cpPhotos[pf.key])}
+                            alt={pf.label}
+                            referrerPolicy="no-referrer"
+                            className="h-20 w-full rounded object-cover border border-slate-200"
+                          />
+                        ) : (
+                          <div className="flex h-20 w-full items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-[10px] font-medium text-slate-400">
+                            No photo
+                          </div>
+                        )}
                         {isFrozen && (
                           <div className="mt-1 flex items-center justify-end gap-1">
                             <span
@@ -10883,12 +10889,18 @@ export const OperationsModule: React.FC = () => {
                       set.uploadedAt.slice(0, 10);
                     return (
                       <div key={pf.key} className="space-y-1">
-                        <img
-                          src={resolveSiteImage(set[pf.key])}
-                          alt={pf.label}
-                          referrerPolicy="no-referrer"
-                          className="h-20 w-full rounded object-cover border border-slate-200"
-                        />
+                        {resolveSiteImage(set[pf.key]) ? (
+                          <img
+                            src={resolveSiteImage(set[pf.key])}
+                            alt={pf.label}
+                            referrerPolicy="no-referrer"
+                            className="h-20 w-full rounded object-cover border border-slate-200"
+                          />
+                        ) : (
+                          <div className="flex h-20 w-full items-center justify-center rounded border border-dashed border-slate-300 bg-slate-50 text-[10px] font-medium text-slate-400">
+                            No photo
+                          </div>
+                        )}
                         <div className="flex items-center justify-end">
                           <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800">
                             <Lock className="h-2.5 w-2.5 shrink-0" />
@@ -11161,12 +11173,18 @@ export const OperationsModule: React.FC = () => {
                   viewingFirstMountingPhoto.uploadedAt.slice(0, 10);
                 return (
                   <div key={pf.key} className="space-y-1">
-                    <img
-                      src={resolveSiteImage(viewingFirstMountingPhoto[pf.key])}
-                      alt={pf.label}
-                      referrerPolicy="no-referrer"
-                      className="h-28 w-full rounded-lg border border-slate-200 object-cover"
-                    />
+                    {resolveSiteImage(viewingFirstMountingPhoto[pf.key]) ? (
+                      <img
+                        src={resolveSiteImage(viewingFirstMountingPhoto[pf.key])}
+                        alt={pf.label}
+                        referrerPolicy="no-referrer"
+                        className="h-28 w-full rounded-lg border border-slate-200 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-28 w-full items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[11px] font-medium text-slate-400">
+                        No photo uploaded
+                      </div>
+                    )}
                     <div className="flex items-center justify-between gap-1">
                       <p className="text-[11px] font-medium text-slate-700 truncate">
                         {pf.label}

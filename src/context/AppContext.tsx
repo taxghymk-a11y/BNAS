@@ -213,7 +213,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // WebSocket real-time synchronization with automatic backoff reconnect (only when signed in)
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated || !authToken) {
       wsRef.current?.close();
       wsRef.current = null;
       setWsConnected(false);
@@ -243,6 +243,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setWsConnected(true);
         ws.send(
           JSON.stringify({
+            type: 'auth',
+            token: authToken,
+          })
+        );
+        ws.send(
+          JSON.stringify({
             type: 'presence:announce',
             name: currentUser.name,
             department: currentUser.department,
@@ -256,6 +262,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           const msg = JSON.parse(ev.data);
           if (msg.type === 'state:init' && msg.state) {
+            if (typeof msg.stateRev === 'number' && msg.stateRev >= lastStateRevRef.current) {
+              lastStateRevRef.current = msg.stateRev;
+            }
             setDb(msg.state);
             setLoading(false);
           } else if (msg.type === 'state:updated' && msg.state) {
@@ -295,7 +304,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (reconnectTimer) clearTimeout(reconnectTimer);
       wsRef.current?.close();
     };
-  }, [pushToast, isAuthenticated]);
+  }, [pushToast, isAuthenticated, authToken]);
 
   const setCurrentUserTwoFactor = useCallback((enabled: boolean) => {
     setCurrentUser((prev) => ({ ...prev, twoFactorEnabled: enabled }));
